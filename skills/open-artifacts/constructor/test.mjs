@@ -300,6 +300,29 @@ blocks:
     check('Test 19: demo/showcase.yaml builds without warnings', !/warnings|failed/i.test(out), out);
   }
 }
+// Test 21: compileSpec is pure; local files need an injected io
+{
+  const { compileSpec, parseSpecText } = await import('./lib/compile.mjs');
+  const { loadAssets } = await import('./lib/assets.mjs');
+  const yaml = await import('js-yaml');
+  const { marked } = await import('marked');
+  const deps = { yaml, marked };
+  const assets = loadAssets();
+  const compile = (text, io) => compileSpec(parseSpecText(text, deps).spec, { assets, deps, io });
+
+  const ok = compile('specVersion: 1\ntitle: T21\nblocks:\n  - { type: hero, title: Hello }\n');
+  check('Test 21a: compileSpec returns marked constructor HTML', ok.ok && ok.html.includes('name="oa-generator" content="constructor"') && ok.html.includes('Hello'));
+  const v2 = compile('specVersion: 2\nblocks: []\n');
+  check('Test 21b: unsupported specVersion is a validation error', !v2.ok && v2.errors.some(e => e.includes('unsupported specVersion')), JSON.stringify(v2));
+  const local = compile('blocks:\n  - { type: section, blocks: [{ type: image, src: ./a.png }] }\n  - { type: markdown-file, path: x.md }\n');
+  check('Test 21c: local files without io fail, naming the block path',
+    !local.ok && local.errors.length === 2 && local.errors[0].startsWith('Block #1 (section) → Block #1 (image)') && local.errors[1].startsWith('Block #2 (markdown-file)'), JSON.stringify(local));
+  const withIo = compile('blocks:\n  - { type: markdown-file, path: x.md }\n', { readText: () => '# From io', readImageDataUri: () => null });
+  check('Test 21d: injected io serves local files', withIo.ok && withIo.html.includes('From io'));
+  const remote = compile('blocks:\n  - { type: image, src: /af/abc/pic.png }\n  - { type: image, src: "https://example.com/p.png" }\n');
+  check('Test 21e: URLs and /af/ assets need no io', remote.ok, JSON.stringify(remote));
+}
+
 fs.rmSync(tmpDir, { recursive: true, force: true });
 
 // Cleanup
