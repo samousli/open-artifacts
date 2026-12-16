@@ -20,7 +20,7 @@ export function getTestEnv() {
 
 let storage: Storage | undefined;
 
-/** Storage is enabled when the test environment points at a real S3-compatible endpoint (see docker-compose.dev.yml's `minio` service, wired in vitest.integration.config.ts) — real for every artifact-files test unless a test builds its own disabled instance via `buildTestApp({ storageDisabled: true })`. */
+/** Storage is enabled when the test environment points at a real S3-compatible endpoint (see docker-compose.dev.yml's `rustfs` service, wired in vitest.integration.config.ts) — real for every artifact-files test unless a test builds its own disabled instance via `buildTestApp({ storageDisabled: true })`. */
 export function getTestStorage(): Storage {
   if (!storage) storage = createStorage(getTestEnv());
   return storage;

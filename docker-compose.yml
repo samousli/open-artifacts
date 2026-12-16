@@ -16,22 +16,21 @@ services:
 
   # Default out-of-the-box object storage for uploaded artifact files (images/attachments) — see
   # .env.example's S3_* variables. Point those at an external S3/R2/Spaces bucket instead and drop
-  # this service if you don't want to run MinIO yourself; leaving S3_BUCKET unset entirely just
+  # this service if you don't want to run RustFS yourself; leaving S3_BUCKET unset entirely just
   # disables the feature (upload endpoints answer 501), so upgrading an existing instance without
   # adding this service is safe and requires no changes.
-  minio:
-    # MinIO stopped publishing images (quay.io/minio/minio answers 401); pgsty/silo is the maintained
-    # drop-in fork with the same env vars, ports and data layout.
-    image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z@sha256:c20d112390b9a9ce8c11b8af95ad35bcaa62f4759663c09c936cd8d2b511f329
+  rustfs:
+    # MinIO no longer publishes images (quay.io/minio/minio and Docker Hub minio/minio answer 401).
+    image: rustfs/rustfs:1.0.7
     restart: unless-stopped
     environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
-    command: silo server /data --console-address ":9001"
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ACCESS_KEY: rustfsadmin
+      RUSTFS_SECRET_KEY: rustfsadmin
     volumes:
-      - minio_data:/data
+      - rustfs_data:/data
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health/ready"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -44,20 +43,20 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      minio:
+      rustfs:
         condition: service_healthy
     env_file:
       - .env
     environment:
       DATABASE_URL: postgres://postgres:postgres@db:5432/open_artifacts
       # Overrides whatever S3_ENDPOINT/credentials the .env file sets, so this compose file's own
-      # bundled MinIO always wins for a stock deployment — point .env's S3_* at an external bucket
-      # instead and remove the `minio` service above if you don't want this default.
-      S3_ENDPOINT: http://minio:9000
+      # bundled RustFS always wins for a stock deployment — point .env's S3_* at an external bucket
+      # instead and remove the `rustfs` service above if you don't want this default.
+      S3_ENDPOINT: http://rustfs:9000
       S3_BUCKET: open-artifacts
       S3_FORCE_PATH_STYLE: "true"
-      S3_ACCESS_KEY_ID: minioadmin
-      S3_SECRET_ACCESS_KEY: minioadmin
+      S3_ACCESS_KEY_ID: rustfsadmin
+      S3_SECRET_ACCESS_KEY: rustfsadmin
     ports:
       - "3000:3000"
     healthcheck:
@@ -69,4 +68,4 @@ services:
 
 volumes:
   db_data:
-  minio_data:
+  rustfs_data:
