@@ -16,6 +16,7 @@ import { listOrgMembershipsForUser } from "../services/orgs.js";
 import { orgs as orgsTable } from "../db/schema.js";
 import {
   ArtifactTooLargeError,
+  InvalidSpecError,
   QuotaExceededError,
   VersionConflictError,
   LifetimeExceedsMaxError,
@@ -56,7 +57,7 @@ const WRITE: ToolAnnotations = { readOnlyHint: false, destructiveHint: false, id
 /** Removes or revokes something. Repeating the call leaves the state unchanged (second call reports not-found or re-revokes). */
 const DESTRUCTIVE: ToolAnnotations = { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false };
 
-const artifactKindSchema = z.enum(["html", "markdown", "mermaid", "svg"]);
+const artifactKindSchema = z.enum(["html", "markdown", "mermaid", "svg", "spec"]);
 const visibilitySchema = z.enum(["private", "org"]);
 
 type OrgResolution = { ok: true; orgId: string } | { ok: false; result: CallToolResult };
@@ -217,12 +218,12 @@ function createMcpServer(
   server.registerTool(
     "create_artifact",
     {
-      description: "Publish a new artifact (HTML/Markdown/Mermaid/SVG). Returns its id — pass that to create_share to get a link a human can open.",
+      description: "Publish a new artifact (HTML/Markdown/Mermaid/SVG, or a YAML/JSON block spec with kind 'spec' that the server renders). Returns its id — pass that to create_share to get a link a human can open.",
       annotations: WRITE,
       inputSchema: {
         title: z.string().min(1).max(200),
         kind: artifactKindSchema,
-        content: z.string().min(1).describe("Full content, e.g. a self-contained HTML document"),
+        content: z.string().min(1).describe("Full content, e.g. a self-contained HTML document, or for kind 'spec' a YAML/JSON block spec (title, blocks: [...])"),
         description: z.string().max(2000).optional(),
         visibility: visibilitySchema.default("org").describe("'org' (default) makes it readable by everyone in your org; 'private' hides it from teammates"),
         orgId: z.string().uuid().optional().describe("Team id to publish into — omit to use the connection's default team, or when you belong to only one"),
@@ -260,6 +261,7 @@ function createMcpServer(
         return ok({ id: artifact.id, versionNo: version.versionNo, expiresAt: artifact.expiresAt });
       } catch (err) {
         if (err instanceof ArtifactTooLargeError) return toolError(err.message);
+        if (err instanceof InvalidSpecError) return toolError(JSON.stringify({ code: "invalid_spec", message: err.message, errors: err.errors }));
         if (err instanceof QuotaExceededError) {
           return toolError(JSON.stringify({ code: "quota_exceeded", message: err.message, scope: err.scope, limitBytes: err.limitBytes, usedBytes: err.usedBytes }));
         }
@@ -309,6 +311,7 @@ function createMcpServer(
       } catch (err) {
         if (err instanceof VersionConflictError) return toolError(`Version conflict: ${err.message}. Call get_artifact again to see the latest content.`);
         if (err instanceof ArtifactTooLargeError) return toolError(err.message);
+        if (err instanceof InvalidSpecError) return toolError(JSON.stringify({ code: "invalid_spec", message: err.message, errors: err.errors }));
         if (err instanceof QuotaExceededError) {
           return toolError(JSON.stringify({ code: "quota_exceeded", message: err.message, scope: err.scope, limitBytes: err.limitBytes, usedBytes: err.usedBytes }));
         }

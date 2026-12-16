@@ -19,6 +19,7 @@ export function inferKind(filePath: string): ArtifactKind {
   if (ext === ".md" || ext === ".markdown") return "markdown";
   if (ext === ".svg") return "svg";
   if (ext === ".mmd" || ext === ".mermaid") return "mermaid";
+  if (ext === ".yaml" || ext === ".yml") return "spec";
   return "html";
 }
 

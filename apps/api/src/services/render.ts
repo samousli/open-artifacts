@@ -3,6 +3,7 @@ import MarkdownIt from "markdown-it";
 import { buildFontCss, buildThemeCss, buildWidthCss, type ArtifactKind, type ArtifactFontId, type ArtifactScheme, type ArtifactThemeId, type ArtifactWidth } from "@open-artifacts/shared";
 import { escapeHtml } from "./html.js";
 import { ARTIFACT_BASE_CSS, ARTIFACT_SVG_CSS } from "../views/artifact-styles.js";
+import { compileSpecContent } from "./spec.js";
 
 const md = new MarkdownIt({ html: false, linkify: true, breaks: true });
 
@@ -55,10 +56,10 @@ export interface RenderAppearance {
   font?: ArtifactFontId | null;
 }
 
-/** Marker `constructor/build.mjs` writes into every page it generates. */
+/** Marker the constructor compiler writes into every page it generates. */
 const CONSTRUCTOR_MARKER = /<meta\s+name=["']oa-generator["']\s+content=["']constructor["']/i;
 
-/** True for pages `constructor/build.mjs` generated — the only `html` we know how to theme in depth. */
+/** True for pages the constructor compiler generated — the only `html` we know how to theme in depth. */
 export function isConstructorHtml(html: string): boolean {
   return CONSTRUCTOR_MARKER.test(html);
 }
@@ -123,6 +124,13 @@ export function renderArtifactHtml(kind: ArtifactKind, content: string, appearan
       // Wrapped in a fixed light "paper" card — see the doc comment on ARTIFACT_SVG_CSS for why
       // the SVG itself doesn't follow the page's dark-mode background.
       return wrapDocument(`<div class="oa-svg-card">${safeSvg}</div>`, ARTIFACT_SVG_CSS, appearance);
+    }
+    case "spec": {
+      const compiled = compileSpecContent(content);
+      if (!compiled.ok) {
+        return wrapDocument(`<pre>${escapeHtml(compiled.errors.join("\n"))}</pre>`, ARTIFACT_BASE_CSS, appearance, "oa-doc");
+      }
+      return appearance ? themeHtml(compiled.html, appearance) : compiled.html;
     }
     case "mermaid": {
       // One `escapeHtml` is the whole defence for text inside a <pre>: the browser decodes it back to

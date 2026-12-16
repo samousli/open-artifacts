@@ -53,7 +53,7 @@ program
   .command("push <file>")
   .description("Create or update an artifact from a local file")
   .option("--title <title>", "Artifact title (defaults to the filename)")
-  .option("--kind <kind>", "html | markdown | mermaid | svg (inferred from extension if omitted)")
+  .option("--kind <kind>", "html | markdown | mermaid | svg | spec (inferred from extension if omitted)")
   .option("--id <id>", "Update an existing artifact instead of creating a new one")
   .option("--share", "Also create a share link (in the team's configured default mode) and print its URL")
   .option("--team", "Create the link in 'team' mode: only logged-in members of the artifact's team can open it (implies --share)")

@@ -5,7 +5,7 @@ import { ARTIFACT_SCHEMES, ARTIFACT_THEME_IDS } from "./artifact-themes.js";
 import { ARTIFACT_WIDTHS } from "./artifact-width.js";
 import { DEFAULT_SHARE_MODES, SHARE_MODES } from "./share-policy.js";
 
-export const artifactKindSchema = z.enum(["html", "markdown", "mermaid", "svg"]);
+export const artifactKindSchema = z.enum(["html", "markdown", "mermaid", "svg", "spec"]);
 export type ArtifactKind = z.infer<typeof artifactKindSchema>;
 
 export const artifactVisibilitySchema = z.enum(["private", "org"]);

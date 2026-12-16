@@ -16,8 +16,10 @@ import { actorRef } from "./identity.js";
 import { liveArtifactWhere } from "./artifact-liveness.js";
 import { assertWithinQuota, getOrgUsageBytes, type EffectiveQuota } from "./quota.js";
 import { deleteAllFilesForArtifact } from "./artifact-files.js";
+import { assertValidSpec } from "./spec.js";
 
 export { QuotaExceededError } from "./quota.js";
+export { InvalidSpecError } from "./spec.js";
 
 export class VersionConflictError extends Error {
   constructor() {
@@ -69,7 +71,7 @@ export interface CreateArtifactInput {
   identity: Identity;
   title: string;
   description?: string;
-  kind: "html" | "markdown" | "mermaid" | "svg";
+  kind: "html" | "markdown" | "mermaid" | "svg" | "spec";
   content: string;
   visibility: "private" | "org";
   /** `null`/omitted = inherit the team's, then the instance's, theme. */
@@ -102,6 +104,7 @@ export interface CreateArtifactInput {
 export async function createArtifact(db: Database, input: CreateArtifactInput) {
   const sizeBytes = Buffer.byteLength(input.content, "utf8");
   if (sizeBytes > input.maxArtifactSizeBytes) throw new ArtifactTooLargeError(input.maxArtifactSizeBytes);
+  if (input.kind === "spec") assertValidSpec(input.content);
   await assertWithinQuota(db, { orgId: input.orgId, quota: input.quota, additionalBytes: sizeBytes });
 
   const owner = ownerFromIdentity(input.identity);
@@ -303,6 +306,7 @@ export async function updateArtifact(db: Database, artifactId: string, input: Up
       const { text, message, maxArtifactSizeBytes, quota } = input.content;
       const sizeBytes = Buffer.byteLength(text, "utf8");
       if (sizeBytes > maxArtifactSizeBytes) throw new ArtifactTooLargeError(maxArtifactSizeBytes);
+      if (artifact.kind === "spec") assertValidSpec(text);
 
       // Exclude THIS artifact's own current source/files from both totals before adding the new
       // source size back in, so growing one artifact is never double-counted against itself.

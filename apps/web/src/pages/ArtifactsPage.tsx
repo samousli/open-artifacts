@@ -15,8 +15,8 @@ import { Badge } from "../components/ui/Badge";
 import { EmptyState } from "../components/ui/EmptyState";
 import { MailIcon } from "../components/ui/icons";
 
-const KINDS = ["all", "html", "markdown", "mermaid", "svg"] as const;
-const KIND_LABELS: Record<ArtifactSummary["kind"], string> = { html: "HTML", markdown: "Markdown", mermaid: "Mermaid", svg: "SVG" };
+const KINDS = ["all", "html", "markdown", "mermaid", "svg", "spec"] as const;
+const KIND_LABELS: Record<ArtifactSummary["kind"], string> = { html: "HTML", markdown: "Markdown", mermaid: "Mermaid", svg: "SVG", spec: "Spec" };
 
 export function ArtifactsPage() {
   const { orgId } = useParams();
@@ -157,7 +157,7 @@ function CreateArtifactForm({
   onCreated: () => void;
 }) {
   const [title, setTitle] = useState("");
-  const [kind, setKind] = useState<"html" | "markdown" | "mermaid" | "svg">("html");
+  const [kind, setKind] = useState<"html" | "markdown" | "mermaid" | "svg" | "spec">("html");
   const [content, setContent] = useState("<h1>Hello, world</h1>");
   const [lifetime, setLifetime] = useState<number | null>(maxLifetimeMinutes);
   const [theme, setTheme] = useState<ArtifactThemeId | null>(null);
@@ -189,6 +189,7 @@ function CreateArtifactForm({
             <option value="markdown">Markdown</option>
             <option value="mermaid">Mermaid</option>
             <option value="svg">SVG</option>
+            <option value="spec">Spec (YAML)</option>
           </Select>
         </Field>
         <Field label="Содержимое" required>

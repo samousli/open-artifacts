@@ -16,7 +16,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 export const orgRoleEnum = pgEnum("org_role", ["owner", "admin", "member", "viewer"]);
-export const artifactKindEnum = pgEnum("artifact_kind", ["html", "markdown", "mermaid", "svg"]);
+export const artifactKindEnum = pgEnum("artifact_kind", ["html", "markdown", "mermaid", "svg", "spec"]);
 export const artifactVisibilityEnum = pgEnum("artifact_visibility", ["private", "org"]);
 export const ownerTypeEnum = pgEnum("owner_type", ["user", "agent"]);
 export const shareModeEnum = pgEnum("share_mode", ["public", "password", "team"]);

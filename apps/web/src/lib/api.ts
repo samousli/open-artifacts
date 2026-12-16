@@ -232,7 +232,7 @@ export interface ArtifactSummary {
   orgId: string;
   title: string;
   description: string | null;
-  kind: "html" | "markdown" | "mermaid" | "svg";
+  kind: "html" | "markdown" | "mermaid" | "svg" | "spec";
   visibility: "private" | "org";
   ownerType: "user" | "agent";
   ownerId: string;

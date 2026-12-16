@@ -16,6 +16,11 @@ describe("inferKind", () => {
     expect(inferKind("diagram.mermaid")).toBe("mermaid");
   });
 
+  it("recognizes yaml as a constructor spec", () => {
+    expect(inferKind("report.yaml")).toBe("spec");
+    expect(inferKind("report.YML")).toBe("spec");
+  });
+
   it("defaults to html for .html and unrecognized extensions", () => {
     expect(inferKind("page.html")).toBe("html");
     expect(inferKind("notes.txt")).toBe("html");

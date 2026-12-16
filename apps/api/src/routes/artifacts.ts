@@ -4,6 +4,7 @@ import type { AppBindings } from "../types.js";
 import { requireAuth } from "../middleware/auth.js";
 import {
   ArtifactTooLargeError,
+  InvalidSpecError,
   QuotaExceededError,
   VersionConflictError,
   LifetimeExceedsMaxError,
@@ -95,6 +96,7 @@ artifactRoutes.post("/artifacts", requireAuth, async (c) => {
     return c.json({ artifact, currentVersion: version.versionNo }, 201);
   } catch (err) {
     if (err instanceof ArtifactTooLargeError) return c.json({ error: { code: "artifact_too_large", message: err.message } }, 413);
+    if (err instanceof InvalidSpecError) return c.json({ error: { code: "invalid_spec", message: err.message, errors: err.errors } }, 400);
     if (err instanceof QuotaExceededError) return quotaExceededResponse(c, err);
     if (err instanceof LifetimeExceedsMaxError) {
       return c.json({ error: { code: "lifetime_exceeds_max", message: err.message, maxLifetimeMinutes: err.maxMinutes } }, 400);
@@ -190,6 +192,7 @@ artifactRoutes.patch("/artifacts/:id", requireAuth, async (c) => {
   } catch (err) {
     if (err instanceof VersionConflictError) return c.json({ error: { code: "version_conflict", message: err.message } }, 409);
     if (err instanceof ArtifactTooLargeError) return c.json({ error: { code: "artifact_too_large", message: err.message } }, 413);
+    if (err instanceof InvalidSpecError) return c.json({ error: { code: "invalid_spec", message: err.message, errors: err.errors } }, 400);
     if (err instanceof QuotaExceededError) return quotaExceededResponse(c, err);
     if (err instanceof LifetimeExceedsMaxError) {
       return c.json({ error: { code: "lifetime_exceeds_max", message: err.message, maxLifetimeMinutes: err.maxMinutes } }, 400);
@@ -259,6 +262,7 @@ artifactRoutes.post("/artifacts/:id/versions/:n/restore", requireAuth, async (c)
   } catch (err) {
     // A version that was accepted once could now exceed a since-lowered size/quota policy.
     if (err instanceof ArtifactTooLargeError) return c.json({ error: { code: "artifact_too_large", message: err.message } }, 413);
+    if (err instanceof InvalidSpecError) return c.json({ error: { code: "invalid_spec", message: err.message, errors: err.errors } }, 400);
     if (err instanceof QuotaExceededError) return quotaExceededResponse(c, err);
     throw err;
   }

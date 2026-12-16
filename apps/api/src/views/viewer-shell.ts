@@ -84,6 +84,7 @@ const KIND_LABELS: Record<ArtifactKind, string> = {
   markdown: "Markdown",
   svg: "SVG",
   mermaid: "Mermaid",
+  spec: "Spec",
 };
 
 const SHARE_MODE_ICONS: Record<ShareMode, IconName> = {

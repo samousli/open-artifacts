@@ -5,6 +5,7 @@ const EXTENSIONS: Record<ArtifactKind, string> = {
   markdown: "md",
   svg: "svg",
   mermaid: "mmd",
+  spec: "yaml",
 };
 
 const COMBINING_DIACRITICS = /[\u0300-\u036f]/g;
