@@ -2579,11 +2579,33 @@ export function parseSpecText(text, { yaml } = {}, { format } = {}) {
     }
   }
   if (!yaml) return { ok: false, message: 'js-yaml is required to parse YAML files' };
+  let spec;
   try {
-    return { ok: true, spec: yaml.load(text) };
+    spec = yaml.load(text);
   } catch (e) {
     return { ok: false, message: `YAML parse error: ${e.message}` };
   }
+  // js-yaml shares one object per alias, so a few hundred bytes of nested aliases expand to a
+  // tree the compiler would walk billions of times. Count the tree as the compiler sees it.
+  if (expandedNodeCount(spec, MAX_SPEC_NODES) > MAX_SPEC_NODES) {
+    return { ok: false, message: `spec expands to more than ${MAX_SPEC_NODES} nodes (check for nested YAML aliases)` };
+  }
+  return { ok: true, spec };
+}
+
+export const MAX_SPEC_NODES = 100_000;
+
+function expandedNodeCount(root, limit) {
+  let count = 0;
+  const stack = [root];
+  while (stack.length) {
+    const node = stack.pop();
+    if (++count > limit) return count;
+    if (node && typeof node === 'object') {
+      for (const v of Array.isArray(node) ? node : Object.values(node)) stack.push(v);
+    }
+  }
+  return count;
 }
 
 const LAYOUT_NAMES = ['default', 'data', 'document', 'promo', 'diagram'];

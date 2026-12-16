@@ -64,6 +64,23 @@ describe("spec kind", () => {
     expect(result.ok).toBe(true);
   });
 
+  it("rejects nested YAML aliases quickly instead of expanding them", () => {
+    const names = "abcdefghij";
+    let bomb = `a: &a [${Array(10).fill('"x"').join(",")}]\n`;
+    for (let i = 1; i < 9; i++) bomb += `${names[i]}: &${names[i]} [${Array(10).fill(`*${names[i - 1]}`).join(",")}]\n`;
+    bomb += `title: t\nblocks:\n  - type: text-section\n    body: *i\n`;
+    const started = performance.now();
+    const result = compileSpecContent(bomb);
+    expect(performance.now() - started).toBeLessThan(1000);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors.join()).toContain("nested YAML aliases");
+  });
+
+  it("still accepts a spec that reuses a value through a YAML alias", () => {
+    const result = compileSpecContent(`note: &note Shared text\ntitle: t\nblocks:\n  - type: alert\n    kind: info\n    body: *note\n  - type: alert\n    kind: info\n    body: *note\n`);
+    expect(result.ok).toBe(true);
+  });
+
   it("rejects an unsupported specVersion and accepts version 1", () => {
     const v2 = compileSpecContent(`specVersion: 2\n${VALID}`);
     expect(v2.ok).toBe(false);
