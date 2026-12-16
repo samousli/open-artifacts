@@ -20,6 +20,9 @@ COPY apps/web/package.json apps/web/package.json
 COPY apps/landing/package.json apps/landing/package.json
 COPY packages/shared/package.json packages/shared/package.json
 COPY packages/cli/package.json packages/cli/package.json
+# The constructor lives in the skill directory (it also ships on its own via `npx skills add`) and
+# is a workspace member the API compiles specs with.
+COPY skills/open-artifacts/constructor/package.json skills/open-artifacts/constructor/package.json
 RUN pnpm install --frozen-lockfile
 
 # --- build: compile shared -> api/web/cli, in dependency order ---
@@ -46,8 +49,15 @@ COPY --from=prune /app/package.json ./package.json
 COPY --from=prune /app/pnpm-workspace.yaml ./pnpm-workspace.yaml
 COPY --from=prune /app/packages/shared/node_modules ./packages/shared/node_modules
 COPY --from=prune /app/apps/api/node_modules ./apps/api/node_modules
+COPY --from=prune /app/skills/open-artifacts/constructor/node_modules ./skills/open-artifacts/constructor/node_modules
 COPY --from=build /app/packages/shared/dist ./packages/shared/dist
 COPY --from=build /app/packages/shared/package.json ./packages/shared/package.json
+COPY --from=build /app/skills/open-artifacts/constructor/package.json ./skills/open-artifacts/constructor/package.json
+COPY --from=build /app/skills/open-artifacts/constructor/lib ./skills/open-artifacts/constructor/lib
+COPY --from=build /app/skills/open-artifacts/constructor/blocks ./skills/open-artifacts/constructor/blocks
+COPY --from=build /app/skills/open-artifacts/constructor/layouts ./skills/open-artifacts/constructor/layouts
+COPY --from=build /app/skills/open-artifacts/constructor/runtime ./skills/open-artifacts/constructor/runtime
+COPY --from=build /app/skills/open-artifacts/constructor/themes ./skills/open-artifacts/constructor/themes
 COPY --from=build /app/apps/api/dist ./apps/api/dist
 COPY --from=build /app/apps/api/drizzle ./apps/api/drizzle
 COPY --from=build /app/apps/api/package.json ./apps/api/package.json

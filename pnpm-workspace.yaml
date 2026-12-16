@@ -1,6 +1,7 @@
 packages:
   - "apps/*"
   - "packages/*"
+  - "skills/open-artifacts/constructor"
 allowBuilds:
   argon2: true
   esbuild: true
