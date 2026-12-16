@@ -20,12 +20,14 @@ services:
   # disables the feature (upload endpoints answer 501), so upgrading an existing instance without
   # adding this service is safe and requires no changes.
   minio:
-    image: quay.io/minio/minio:latest
+    # MinIO stopped publishing images (quay.io/minio/minio answers 401); pgsty/silo is the maintained
+    # drop-in fork with the same env vars, ports and data layout.
+    image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z@sha256:c20d112390b9a9ce8c11b8af95ad35bcaa62f4759663c09c936cd8d2b511f329
     restart: unless-stopped
     environment:
       MINIO_ROOT_USER: minioadmin
       MINIO_ROOT_PASSWORD: minioadmin
-    command: server /data --console-address ":9001"
+    command: silo server /data --console-address ":9001"
     volumes:
       - minio_data:/data
     healthcheck:
