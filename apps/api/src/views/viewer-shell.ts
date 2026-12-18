@@ -680,3 +680,55 @@ export function renderErrorPage(message: string, nonce: string): string {
   const body = `<div class="oa-page"><div class="oa-card"><p>${escapeHtml(message)}</p></div></div>`;
   return documentShell({ title: VIEWER_STRINGS.unavailable, nonce, body });
 }
+
+export interface GalleryEntry {
+  title: string;
+  description: string | null;
+  kind: ArtifactKind;
+  updatedAt: Date;
+  orgName: string;
+  token: string;
+}
+
+const GALLERY_CSS = /* css */ `
+.oa-gallery { max-width: 960px; margin: 0 auto; padding: 40px 16px 64px; }
+.oa-gallery header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.oa-gallery h1 { font-size: 28px; line-height: 1.2; margin: 0; }
+.oa-gallery-count { color: var(--oa-muted); }
+.oa-gallery-search { width: 100%; padding: 10px 12px; margin-bottom: 16px; font: inherit; color: var(--oa-field-fg); background: var(--oa-field); border: 1px solid var(--oa-border); border-radius: var(--oa-radius); }
+.oa-gallery ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.oa-gallery li a { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; padding: 14px 16px; background: var(--oa-panel); border-radius: var(--oa-radius); text-decoration: none; }
+.oa-gallery li a:hover { background: var(--oa-panel-muted); }
+.oa-gallery-title { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.oa-gallery-kind { justify-self: end; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--oa-accent-soft); }
+.oa-gallery-desc { grid-column: 1 / -1; color: var(--oa-muted); font-size: 14px; }
+.oa-gallery-meta { grid-column: 1 / -1; color: var(--oa-muted); font-size: 13px; }
+.oa-gallery-empty { color: var(--oa-muted); padding: 24px 0; }
+.oa-gallery li[hidden] { display: none; }
+`;
+
+/** Public listing of every artifact with an active public link (`GET /gallery`). */
+export function renderGalleryPage(entries: GalleryEntry[], nonce: string): string {
+  const items = entries
+    .map((e) => {
+      const date = escapeHtml(formatDateShort(e.updatedAt, VIEWER_STRINGS.dateLocale));
+      const search = escapeHtml(`${e.title} ${e.description ?? ""} ${e.orgName} ${KIND_LABELS[e.kind] ?? e.kind}`.toLowerCase());
+      return `<li data-q="${search}"><a href="/s/${encodeURIComponent(e.token)}">
+<span class="oa-gallery-title">${escapeHtml(e.title)}</span><span class="oa-gallery-kind">${escapeHtml(KIND_LABELS[e.kind] ?? e.kind)}</span>
+${e.description ? `<span class="oa-gallery-desc">${escapeHtml(e.description)}</span>` : ""}
+<span class="oa-gallery-meta">${escapeHtml(e.orgName)} · <time datetime="${e.updatedAt.toISOString()}">${date}</time></span>
+</a></li>`;
+    })
+    .join("\n");
+  const script = `var q = document.getElementById('q'), items = document.querySelectorAll('.oa-gallery li');
+q.addEventListener('input', function () {
+  var t = q.value.trim().toLowerCase();
+  items.forEach(function (li) { li.hidden = t !== '' && li.getAttribute('data-q').indexOf(t) === -1; });
+});`;
+  const body = `<main class="oa-gallery">
+<header><h1>Public artifacts</h1><span class="oa-gallery-count">${entries.length} ${entries.length === 1 ? "artifact" : "artifacts"}</span></header>
+${entries.length ? `<input id="q" class="oa-gallery-search" type="search" placeholder="Filter by title, team or type" aria-label="Filter artifacts">
+<ul>${items}</ul><script nonce="${nonce}">${script}</script>` : `<p class="oa-gallery-empty">Nothing has been shared publicly yet.</p>`}
+</main>`;
+  return documentShell({ title: "Public artifacts", nonce, body, headExtra: `<style nonce="${nonce}">${GALLERY_CSS}</style>` });
+}

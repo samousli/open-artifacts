@@ -5,7 +5,7 @@ import { LogoMark } from "./Logo";
 import { Badge } from "./ui/Badge";
 import { ThemeSwitch } from "./ui/ThemeSwitch";
 import { cn } from "../lib/cn";
-import { HomeIcon, LogOutIcon, MailIcon, SettingsIcon, ShieldIcon, UsersIcon } from "./ui/icons";
+import { GlobeIcon, HomeIcon, LogOutIcon, MailIcon, SettingsIcon, ShieldIcon, UsersIcon } from "./ui/icons";
 
 const THEME_LABELS = { light: "Light", system: "System", dark: "Dark" };
 
@@ -51,6 +51,10 @@ export function GlobalSidebar({ onNavigate }: { onNavigate?: () => void } = {}) 
         <NavLink to="/settings" className={navLinkClass}>
           <SettingsIcon size={16} /> Settings
         </NavLink>
+        {/* Server-rendered page, outside the SPA router. */}
+        <a href="/gallery" className={navLinkClass({ isActive: false })}>
+          <GlobeIcon size={16} /> Public gallery
+        </a>
       </nav>
 
       <div className="mt-4 flex flex-col gap-3 pt-4">

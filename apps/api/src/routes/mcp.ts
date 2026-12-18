@@ -218,7 +218,7 @@ function createMcpServer(
   server.registerTool(
     "create_artifact",
     {
-      description: "Publish a new artifact (HTML/Markdown/Mermaid/SVG, or a YAML/JSON block spec with kind 'spec' that the server renders). Returns its id and `url`, a link a human can open (created in the team's default mode, public unless configured otherwise). Use create_share only for an extra link with a different mode, password or expiry.",
+      description: "Publish a new artifact (HTML/Markdown/Mermaid/SVG, or a YAML/JSON block spec with kind 'spec' that the server renders). Returns its id and `url`, a link a human can open (created in the team's default mode, public unless configured otherwise; null for a 'private' artifact). Use create_share only for an extra link with a different mode, password or expiry.",
       annotations: WRITE,
       inputSchema: {
         title: z.string().min(1).max(200),
@@ -259,8 +259,8 @@ function createMcpServer(
         });
         await recordAudit(db, { orgId: resolved.orgId, identity, action: "artifact.create", targetType: "artifact", targetId: artifact.id });
         const share = await createDefaultShare(db, env, artifact, identity.kind === "agent" ? identity.agentId : actingUserId(identity)!);
-        await recordAudit(db, { orgId: resolved.orgId, identity, action: "share.create", targetType: "share", targetId: share.id, meta: { mode: share.mode } });
-        return ok({ id: artifact.id, versionNo: version.versionNo, expiresAt: artifact.expiresAt, url: share.url, shareMode: share.mode });
+        if (share) await recordAudit(db, { orgId: resolved.orgId, identity, action: "share.create", targetType: "share", targetId: share.id, meta: { mode: share.mode } });
+        return ok({ id: artifact.id, versionNo: version.versionNo, expiresAt: artifact.expiresAt, url: share?.url ?? null, shareMode: share?.mode ?? null });
       } catch (err) {
         if (err instanceof ArtifactTooLargeError) return toolError(err.message);
         if (err instanceof InvalidSpecError) return toolError(JSON.stringify({ code: "invalid_spec", message: err.message, errors: err.errors }));

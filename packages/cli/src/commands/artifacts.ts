@@ -132,13 +132,13 @@ export async function pushCommand(
       // Updating an existing artifact never needs an org (the id alone identifies it) — only
       // resolve one when we're about to create.
       const org = resolveOrg({ flag: opts.org, creds });
-      const res = await client.post<{ artifact: { id: string; expiresAt: string | null }; share?: { url: string; mode: string } }>(
+      const res = await client.post<{ artifact: { id: string; expiresAt: string | null }; share?: { url: string; mode: string } | null }>(
         `/artifacts${org.orgId ? `?orgId=${org.orgId}` : ""}`,
         { title, kind, content, visibility: "org", lifetime: opts.lifetime, theme, width, font, lockAppearance },
       );
       artifactId = res.artifact.id;
       expiresAt = res.artifact.expiresAt;
-      createdShare = res.share;
+      createdShare = res.share ?? undefined;
     }
 
     const result: Record<string, unknown> = { artifactId, expiresAt };

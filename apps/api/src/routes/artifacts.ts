@@ -96,7 +96,7 @@ artifactRoutes.post("/artifacts", requireAuth, async (c) => {
     const { artifact, version } = await createArtifact(db, { orgId, identity, ...body.data, ...ceilings });
     await recordAudit(db, { orgId, identity, action: "artifact.create", targetType: "artifact", targetId: artifact.id });
     const share = await createDefaultShare(db, c.get("env"), artifact, identity.kind === "agent" ? identity.agentId : actingUserId(identity)!);
-    await recordAudit(db, { orgId, identity, action: "share.create", targetType: "share", targetId: share.id, meta: { mode: share.mode } });
+    if (share) await recordAudit(db, { orgId, identity, action: "share.create", targetType: "share", targetId: share.id, meta: { mode: share.mode } });
     return c.json({ artifact, currentVersion: version.versionNo, share }, 201);
   } catch (err) {
     if (err instanceof ArtifactTooLargeError) return c.json({ error: { code: "artifact_too_large", message: err.message } }, 413);

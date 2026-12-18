@@ -363,11 +363,11 @@ describe("sharing", () => {
 
       const policyRes = await app.request(`/api/v1/orgs/${orgId}/share-policy`, { headers: authedHeaders(sessionCookie) });
       expect(policyRes.status).toBe(200);
-      expect(((await policyRes.json()) as { activePublicShares: number }).activePublicShares).toBe(3); // publicA + publicB + the default link created with the artifact
+      expect(((await policyRes.json()) as { activePublicShares: number }).activePublicShares).toBe(2); // publicA + publicB (a private artifact gets no default link)
 
       const revokeRes = await app.request(`/api/v1/orgs/${orgId}/shares/revoke-public`, { method: "POST", headers: authedHeaders(sessionCookie) });
       expect(revokeRes.status).toBe(200);
-      expect((await revokeRes.json()) as { revoked: number }).toEqual({ revoked: 3 });
+      expect((await revokeRes.json()) as { revoked: number }).toEqual({ revoked: 2 });
 
       expect((await app.request(`/embed/${publicA.token}`)).status).toBe(410);
       expect((await app.request(`/embed/${publicB.token}`)).status).toBe(410);

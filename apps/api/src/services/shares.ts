@@ -168,16 +168,56 @@ export async function revokeActivePublicSharesForOrg(db: Database, orgId: string
   return result.rowCount ?? result.rows.length;
 }
 
-/** The link every new artifact gets: the team's default mode (public unless configured otherwise),
+/** The link every new non-private artifact gets (private ones get none): the team's default mode (public unless configured otherwise),
  *  never expiring. Falls back to `team` when public links are disallowed. */
 export async function createDefaultShare(
   db: Database,
   env: Env,
-  artifact: { id: string; orgId: string; title: string },
+  artifact: { id: string; orgId: string; title: string; visibility: string },
   createdBy: string,
 ) {
+  if (artifact.visibility === "private") return null;
   const policy = await resolveSharePolicyForRequest(db, env, artifact.orgId);
   const mode = policy.defaultShareMode === "public" && !policy.allowPublicShares ? "team" : policy.defaultShareMode;
   const share = await createShare(db, { artifactId: artifact.id, mode, createdBy, title: artifact.title });
   return { id: share.id, token: share.token, mode: share.mode, url: `${env.APP_ORIGIN}/s/${share.token}` };
+}
+
+export interface PublicArtifactEntry {
+  title: string;
+  description: string | null;
+  kind: string;
+  updatedAt: Date;
+  orgName: string;
+  token: string;
+}
+
+/** Every live, non-private artifact with an active public link, newest first, one link each (the
+ *  oldest active one, so the listed URL stays stable when more links are added). */
+export async function listPublicArtifacts(db: Database, limit = 500): Promise<PublicArtifactEntry[]> {
+  const result = await db.execute<{ title: string; description: string | null; kind: string; updated_at: string; org_name: string; token: string }>(sql`
+    SELECT * FROM (
+      SELECT DISTINCT ON (a."id") a."title", a."description", a."kind", a."updated_at", o."name" AS org_name, s."token"
+      FROM "shares" s
+      JOIN "artifacts" a ON a."id" = s."artifact_id"
+      JOIN "orgs" o ON o."id" = a."org_id"
+      WHERE a."deleted_at" IS NULL
+        AND (a."expires_at" IS NULL OR a."expires_at" > now())
+        AND a."visibility" <> 'private'
+        AND s."mode" = 'public'
+        AND s."revoked_at" IS NULL
+        AND (s."expires_at" IS NULL OR s."expires_at" > now())
+      ORDER BY a."id", s."created_at"
+    ) t
+    ORDER BY t."updated_at" DESC
+    LIMIT ${limit}
+  `);
+  return result.rows.map((r) => ({
+    title: r.title,
+    description: r.description,
+    kind: r.kind,
+    updatedAt: new Date(r.updated_at),
+    orgName: r.org_name,
+    token: r.token,
+  }));
 }

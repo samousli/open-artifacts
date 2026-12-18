@@ -9,7 +9,7 @@ import {
   isArtifactWidth,
 } from "@open-artifacts/shared";
 import type { AppBindings } from "../types.js";
-import { getShareByToken, incrementShareViewCount, checkShareAccess } from "../services/shares.js";
+import { getShareByToken, incrementShareViewCount, checkShareAccess, listPublicArtifacts } from "../services/shares.js";
 import { verifySecret } from "../services/crypto.js";
 import { getArtifactWithLiveness } from "../services/artifacts.js";
 import { renderArtifactHtml } from "../services/render.js";
@@ -24,7 +24,7 @@ import { resolveViewerContext } from "../services/viewer-context.js";
 import { parseVersionParam, resolveDisplayVersion } from "../services/viewer-version.js";
 import { buildViewerModel } from "../services/viewer-panel.js";
 import { contentDispositionValue } from "../services/download-name.js";
-import { renderViewerShell, renderPasswordFormPage, renderRestrictedPage, renderErrorPage } from "../views/viewer-shell.js";
+import { renderViewerShell, renderPasswordFormPage, renderRestrictedPage, renderErrorPage, renderGalleryPage, type GalleryEntry } from "../views/viewer-shell.js";
 import { VIEWER_STRINGS } from "../views/viewer-i18n.js";
 
 export const publicRoutes = new Hono<AppBindings>();
@@ -57,6 +57,16 @@ async function resolveShareAndAccess(c: Context<AppBindings>, token: string) {
   const access = await checkShareAccess(share, { unlocked, viewer: ctx.viewer });
   return { share, artifact, liveness, ctx, access };
 }
+
+publicRoutes.get("/gallery", async (c) => {
+  const nonce = nanoid(16);
+  c.header("Cache-Control", "no-store");
+  c.header("X-Content-Type-Options", "nosniff");
+  c.header("Referrer-Policy", "no-referrer");
+  c.header("Content-Security-Policy", buildViewerShellCsp({ nonce }));
+  const entries = (await listPublicArtifacts(c.get("db"))) as GalleryEntry[];
+  return c.html(renderGalleryPage(entries, nonce));
+});
 
 publicRoutes.get("/s/:token", async (c) => {
   const token = c.req.param("token");

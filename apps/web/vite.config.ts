@@ -15,6 +15,7 @@ export default defineConfig({
       // (`/s/:token`, `/s/:token/unlock`, `/s/:token/download`).
       "/s/": "http://localhost:3000",
       "/embed": "http://localhost:3000",
+      "/gallery": "http://localhost:3000",
     },
   },
   build: {
