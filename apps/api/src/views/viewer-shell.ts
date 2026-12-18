@@ -695,7 +695,7 @@ const GALLERY_CSS = /* css */ `
 .oa-gallery header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
 .oa-gallery h1 { font-size: 28px; line-height: 1.2; margin: 0; }
 .oa-gallery-count { color: var(--oa-muted); }
-.oa-gallery-search { width: 100%; padding: 10px 12px; margin-bottom: 16px; font: inherit; color: var(--oa-field-fg); background: var(--oa-field); border: 1px solid var(--oa-border); border-radius: var(--oa-radius); }
+.oa-gallery-search { width: 100%; padding: 10px 12px; margin-bottom: 16px; font: inherit; color: var(--oa-fg); background: var(--oa-panel); border: 1px solid var(--oa-border); border-radius: var(--oa-radius); }
 .oa-gallery ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .oa-gallery li a { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; padding: 14px 16px; background: var(--oa-panel); border-radius: var(--oa-radius); text-decoration: none; }
 .oa-gallery li a:hover { background: var(--oa-panel-muted); }
