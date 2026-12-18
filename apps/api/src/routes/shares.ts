@@ -89,6 +89,7 @@ shareRoutes.post("/artifacts/:id/shares", requireAuth, async (c) => {
     expires: body.data.expires,
     pinnedVersionId,
     createdBy,
+    title: artifact.title,
   });
 
   await recordAudit(db, { orgId: artifact.orgId, identity, action: "share.create", targetType: "share", targetId: share.id, meta: { mode: share.mode } });

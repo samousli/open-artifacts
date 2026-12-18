@@ -24,6 +24,8 @@ import {
 import { renderArtifactHtml } from "../services/render.js";
 import { resolveArtifactAppearance } from "../services/artifact-appearance.js";
 import { recordAudit } from "../services/audit.js";
+import { actingUserId } from "../services/identity.js";
+import { createDefaultShare } from "../services/shares.js";
 import { requiresScope } from "../services/scopes.js";
 import { defaultInstanceSettings, getInstanceSettings } from "../services/settings.js";
 import { listMemberOrgIds } from "../services/orgs.js";
@@ -93,7 +95,9 @@ artifactRoutes.post("/artifacts", requireAuth, async (c) => {
     const ceilings = await resolveArtifactCeilings(db, c.get("env"), orgId);
     const { artifact, version } = await createArtifact(db, { orgId, identity, ...body.data, ...ceilings });
     await recordAudit(db, { orgId, identity, action: "artifact.create", targetType: "artifact", targetId: artifact.id });
-    return c.json({ artifact, currentVersion: version.versionNo }, 201);
+    const share = await createDefaultShare(db, c.get("env"), artifact, identity.kind === "agent" ? identity.agentId : actingUserId(identity)!);
+    await recordAudit(db, { orgId, identity, action: "share.create", targetType: "share", targetId: share.id, meta: { mode: share.mode } });
+    return c.json({ artifact, currentVersion: version.versionNo, share }, 201);
   } catch (err) {
     if (err instanceof ArtifactTooLargeError) return c.json({ error: { code: "artifact_too_large", message: err.message } }, 413);
     if (err instanceof InvalidSpecError) return c.json({ error: { code: "invalid_spec", message: err.message, errors: err.errors } }, 400);

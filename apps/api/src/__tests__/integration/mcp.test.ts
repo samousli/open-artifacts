@@ -107,6 +107,8 @@ describe("MCP server", () => {
       await client.callTool({ name: "create_artifact", arguments: { title: "MCP test", kind: "html", content: "<h1>via mcp</h1>" } }),
     );
     expect(created.versionNo).toBe(1);
+    expect(created.url).toEqual(expect.stringContaining("/s/"));
+    expect(created.shareMode).toBe("public");
     const artifactId = created.id as string;
 
     const fetched = toolJson(await client.callTool({ name: "get_artifact", arguments: { id: artifactId } }));
@@ -124,9 +126,12 @@ describe("MCP server", () => {
     expect(share.url).toContain("/s/");
 
     const shares = toolJson(await client.callTool({ name: "list_shares", arguments: { artifactId } }));
-    expect(shares.shares).toHaveLength(1);
+    // The default link made by create_artifact plus the explicit one above.
+    expect(shares.shares).toHaveLength(2);
+    const explicit = shares.shares.find((s: { url: string }) => s.url === share.url);
+    expect(explicit).toBeDefined();
 
-    const revoked = toolJson(await client.callTool({ name: "revoke_share", arguments: { shareId: shares.shares[0].id } }));
+    const revoked = toolJson(await client.callTool({ name: "revoke_share", arguments: { shareId: explicit.id } }));
     expect(revoked.revoked).toBe(true);
 
     const deleted = toolJson(await client.callTool({ name: "delete_artifact", arguments: { id: artifactId } }));
@@ -262,7 +267,7 @@ describe("MCP server", () => {
     await client.close();
   });
 
-  it("create_share defaults to the team's configured mode and can be refused by policy", async () => {
+  it("create_share defaults to the instance's public mode and can be refused by policy", async () => {
     const app = buildTestApp();
     const { orgId, sessionCookie } = await registerAndLogin(app);
     const apiKey = await issueKey(app, orgId, sessionCookie, ["artifacts:read", "artifacts:write", "shares:write"]);
@@ -273,7 +278,7 @@ describe("MCP server", () => {
     const created = toolJson(await client.callTool({ name: "create_artifact", arguments: { title: "mcp share", kind: "html", content: "<p>x</p>" } }));
 
     const defaulted = toolJson(await client.callTool({ name: "create_share", arguments: { artifactId: created.id } }));
-    expect(defaulted.mode).toBe("team");
+    expect(defaulted.mode).toBe("public");
 
     await app.request(`/api/v1/orgs/${orgId}`, {
       method: "PATCH",

@@ -6,6 +6,41 @@ import { ARTIFACT_BASE_CSS, ARTIFACT_SVG_CSS } from "../views/artifact-styles.js
 import { compileSpecContent } from "./spec.js";
 
 const md = new MarkdownIt({ html: false, linkify: true, breaks: true });
+// ```mermaid fences become diagrams: the escaped source goes in a <pre class="mermaid"> (same
+// defence as the mermaid kind) and renderArtifactHtml adds the mermaid script when one is present.
+const defaultFence = md.renderer.rules.fence!;
+md.renderer.rules.fence = (tokens, idx, options, env, self) => {
+  const token = tokens[idx]!;
+  if (token.info.trim().toLowerCase() === "mermaid") return `<pre class="mermaid">${escapeHtml(token.content)}</pre>\n`;
+  return defaultFence(tokens, idx, options, env, self);
+};
+
+/** Loads mermaid and renders every `pre.mermaid` with the page's theme tokens. The diagram source is
+ *  never interpolated into this script; it only appears HTML-escaped inside the <pre>. */
+function mermaidScript(appearance?: RenderAppearance): string {
+  return `<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+         <script>
+           var oaDark = ${appearance?.scheme ? String(appearance.scheme === "dark") : 'window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches'};
+           var oaCss = getComputedStyle(document.documentElement);
+           var oaVar = function (n) { return oaCss.getPropertyValue("--" + n).trim(); };
+           mermaid.initialize({
+             startOnLoad: true,
+             theme: "base",
+             themeVariables: {
+               darkMode: oaDark,
+               fontFamily: getComputedStyle(document.body).fontFamily,
+               background: oaVar("bg"),
+               primaryColor: oaVar("accent-soft"),
+               primaryTextColor: oaVar("fg"),
+               primaryBorderColor: oaVar("accent"),
+               secondaryColor: oaVar("surface-2"),
+               tertiaryColor: oaVar("surface"),
+               lineColor: oaVar("fg-muted"),
+               textColor: oaVar("fg")
+             }
+           });
+         </script>`;
+}
 
 const MARKDOWN_SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   allowedTags: sanitizeHtml.defaults.allowedTags.concat(["img", "h1", "h2"]),
@@ -117,7 +152,8 @@ export function renderArtifactHtml(kind: ArtifactKind, content: string, appearan
     case "markdown": {
       const rawHtml = md.render(content);
       const safeHtml = sanitizeHtml(rawHtml, MARKDOWN_SANITIZE_OPTIONS);
-      return wrapDocument(safeHtml, ARTIFACT_BASE_CSS, appearance, "oa-doc");
+      const body = safeHtml.includes('<pre class="mermaid">') ? `${safeHtml}\n${mermaidScript(appearance)}` : safeHtml;
+      return wrapDocument(body, ARTIFACT_BASE_CSS, appearance, "oa-doc");
     }
     case "svg": {
       const safeSvg = sanitizeHtml(content, SVG_SANITIZE_OPTIONS);
@@ -144,28 +180,7 @@ export function renderArtifactHtml(kind: ArtifactKind, content: string, appearan
       // would need a different (and easy to get wrong) escaping scheme for no benefit.
       return wrapDocument(
         `<pre class="mermaid">${escapeHtml(safeSource)}</pre>
-         <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
-         <script>
-           var oaDark = ${appearance?.scheme ? String(appearance.scheme === "dark") : 'window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches'};
-           var oaCss = getComputedStyle(document.documentElement);
-           var oaVar = function (n) { return oaCss.getPropertyValue("--" + n).trim(); };
-           mermaid.initialize({
-             startOnLoad: true,
-             theme: "base",
-             themeVariables: {
-               darkMode: oaDark,
-               fontFamily: getComputedStyle(document.body).fontFamily,
-               background: oaVar("bg"),
-               primaryColor: oaVar("accent-soft"),
-               primaryTextColor: oaVar("fg"),
-               primaryBorderColor: oaVar("accent"),
-               secondaryColor: oaVar("surface-2"),
-               tertiaryColor: oaVar("surface"),
-               lineColor: oaVar("fg-muted"),
-               textColor: oaVar("fg")
-             }
-           });
-         </script>`,
+         ${mermaidScript(appearance)}`,
         ARTIFACT_BASE_CSS,
         appearance,
         "oa-doc",

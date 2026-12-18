@@ -4,6 +4,8 @@ import type { Database } from "../db/client.js";
 import { shares } from "../db/schema.js";
 import { generateShareToken, hashSecret, verifySecret } from "./crypto.js";
 import { getOrgRole } from "./users.js";
+import { resolveSharePolicyForRequest } from "./share-policy.js";
+import type { Env } from "../env.js";
 import type { Identity } from "../types.js";
 
 export interface CreateShareInput {
@@ -14,6 +16,8 @@ export interface CreateShareInput {
   expires?: string | number;
   pinnedVersionId?: string;
   createdBy: string;
+  /** Artifact title, used to make the token readable. */
+  title?: string;
 }
 
 export async function createShare(db: Database, input: CreateShareInput) {
@@ -22,7 +26,7 @@ export async function createShare(db: Database, input: CreateShareInput) {
     // without a hash — see the NULL-hash regression covered by share-access.test.ts.
     throw new Error("createShare: password is required when mode is 'password'");
   }
-  const token = generateShareToken();
+  const token = generateShareToken(input.title);
   const passwordHash = input.mode === "password" && input.password ? await hashSecret(input.password) : null;
   const expiresAt = input.expires !== undefined ? resolveExpiresAt(input.expires) : null;
 
@@ -162,4 +166,18 @@ export async function revokeActivePublicSharesForOrg(db: Database, orgId: string
     RETURNING "id"
   `);
   return result.rowCount ?? result.rows.length;
+}
+
+/** The link every new artifact gets: the team's default mode (public unless configured otherwise),
+ *  never expiring. Falls back to `team` when public links are disallowed. */
+export async function createDefaultShare(
+  db: Database,
+  env: Env,
+  artifact: { id: string; orgId: string; title: string },
+  createdBy: string,
+) {
+  const policy = await resolveSharePolicyForRequest(db, env, artifact.orgId);
+  const mode = policy.defaultShareMode === "public" && !policy.allowPublicShares ? "team" : policy.defaultShareMode;
+  const share = await createShare(db, { artifactId: artifact.id, mode, createdBy, title: artifact.title });
+  return { id: share.id, token: share.token, mode: share.mode, url: `${env.APP_ORIGIN}/s/${share.token}` };
 }

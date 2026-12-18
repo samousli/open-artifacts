@@ -257,8 +257,8 @@ describe("GET /embed/:token — view counting", () => {
     await app.request(`/embed/${share.token}`);
 
     const sharesRes = await app.request(`/api/v1/artifacts/${artifactId}/shares`, { headers: authedHeaders(owner.sessionCookie) });
-    const { shares } = (await sharesRes.json()) as { shares: { viewCount: number }[] };
-    expect(shares[0]!.viewCount).toBe(1);
+    const { shares } = (await sharesRes.json()) as { shares: { token: string; viewCount: number }[] };
+    expect(shares.find((s) => s.token === share.token)!.viewCount).toBe(1);
   });
 });
 

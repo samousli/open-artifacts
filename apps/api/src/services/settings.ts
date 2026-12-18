@@ -48,7 +48,7 @@ export function defaultInstanceSettings(env: { DEFAULT_REGISTRATION_MODE: string
     inviteTtlDays: 7,
     maxArtifactLifetimeMinutes: 0,
     allowPublicShares: true,
-    defaultShareMode: "team",
+    defaultShareMode: "public",
     orgQuotaBytes: 0,
     artifactQuotaBytes: 0,
     artifactTheme: DEFAULT_ARTIFACT_THEME,

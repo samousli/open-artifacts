@@ -86,8 +86,8 @@ describe("sharing", () => {
     expect(embedRes.headers.get("content-security-policy")).toContain("connect-src 'none'");
 
     const sharesListRes = await app.request(`/api/v1/artifacts/${artifactId}/shares`, { headers: authedHeaders(sessionCookie) });
-    const { shares } = (await sharesListRes.json()) as { shares: { viewCount: number }[] };
-    expect(shares[0]!.viewCount).toBe(1);
+    const { shares } = (await sharesListRes.json()) as { shares: { token: string; viewCount: number }[] };
+    expect(shares.find((s) => s.token === share.token)!.viewCount).toBe(1);
   });
 
   it("counts a manager's own view separately, without inflating the audience-facing viewCount", async () => {
@@ -103,9 +103,10 @@ describe("sharing", () => {
     expect(embedRes.status).toBe(200);
 
     const sharesListRes = await app.request(`/api/v1/artifacts/${artifactId}/shares`, { headers: authedHeaders(sessionCookie) });
-    const { shares } = (await sharesListRes.json()) as { shares: { viewCount: number; managerViewCount: number }[] };
-    expect(shares[0]!.viewCount).toBe(0);
-    expect(shares[0]!.managerViewCount).toBe(1);
+    const { shares } = (await sharesListRes.json()) as { shares: { token: string; viewCount: number; managerViewCount: number }[] };
+    const listed = shares.find((s) => s.token === share.token)!;
+    expect(listed.viewCount).toBe(0);
+    expect(listed.managerViewCount).toBe(1);
   });
 
   it("carries an optional label through create and list, defaulting to null", async () => {
@@ -115,15 +116,17 @@ describe("sharing", () => {
 
     const labeledRes = await createShareViaApi(app, artifactId, sessionCookie, { mode: "public", label: "for investors" });
     expect(labeledRes.status).toBe(201);
-    expect(((await labeledRes.json()) as { label: string | null }).label).toBe("for investors");
+    const labeled = (await labeledRes.json()) as { token: string; label: string | null };
+    expect(labeled.label).toBe("for investors");
 
     const unlabeledRes = await createShareViaApi(app, artifactId, sessionCookie, { mode: "team" });
-    expect(((await unlabeledRes.json()) as { label: string | null }).label).toBeNull();
+    const unlabeled = (await unlabeledRes.json()) as { token: string; label: string | null };
+    expect(unlabeled.label).toBeNull();
 
     const sharesListRes = await app.request(`/api/v1/artifacts/${artifactId}/shares`, { headers: authedHeaders(sessionCookie) });
-    const { shares } = (await sharesListRes.json()) as { shares: { label: string | null; mode: string }[] };
-    expect(shares.find((s) => s.mode === "public")!.label).toBe("for investors");
-    expect(shares.find((s) => s.mode === "team")!.label).toBeNull();
+    const { shares } = (await sharesListRes.json()) as { shares: { token: string; label: string | null }[] };
+    expect(shares.find((s) => s.token === labeled.token)!.label).toBe("for investors");
+    expect(shares.find((s) => s.token === unlabeled.token)!.label).toBeNull();
   });
 
   it("blocks a password-protected share until the correct password is submitted", async () => {
@@ -173,7 +176,7 @@ describe("sharing", () => {
   });
 
   describe("mode 'team'", () => {
-    it("is the default when mode is omitted", async () => {
+    it("defaults to public (the instance default) when mode is omitted", async () => {
       const app = buildTestApp();
       const { orgId, sessionCookie } = await registerAndLogin(app);
       const artifactId = await createArtifact(app, orgId, sessionCookie);
@@ -181,7 +184,7 @@ describe("sharing", () => {
       const shareRes = await createShareViaApi(app, artifactId, sessionCookie, {});
       expect(shareRes.status).toBe(201);
       const share = (await shareRes.json()) as { mode: string };
-      expect(share.mode).toBe("team");
+      expect(share.mode).toBe("public");
     });
 
     it("redirects an anonymous viewer to login", async () => {
@@ -235,8 +238,8 @@ describe("sharing", () => {
       }
 
       const sharesListRes = await app.request(`/api/v1/artifacts/${artifactId}/shares`, { headers: authedHeaders(owner.sessionCookie) });
-      const { shares } = (await sharesListRes.json()) as { shares: { viewCount: number }[] };
-      expect(shares[0]!.viewCount).toBe(2);
+      const { shares } = (await sharesListRes.json()) as { shares: { token: string; viewCount: number }[] };
+      expect(shares.find((s) => s.token === share.token)!.viewCount).toBe(2);
     });
 
     it("400s an unlock attempt on a non-password share", async () => {
@@ -360,11 +363,11 @@ describe("sharing", () => {
 
       const policyRes = await app.request(`/api/v1/orgs/${orgId}/share-policy`, { headers: authedHeaders(sessionCookie) });
       expect(policyRes.status).toBe(200);
-      expect(((await policyRes.json()) as { activePublicShares: number }).activePublicShares).toBe(2);
+      expect(((await policyRes.json()) as { activePublicShares: number }).activePublicShares).toBe(3); // publicA + publicB + the default link created with the artifact
 
       const revokeRes = await app.request(`/api/v1/orgs/${orgId}/shares/revoke-public`, { method: "POST", headers: authedHeaders(sessionCookie) });
       expect(revokeRes.status).toBe(200);
-      expect((await revokeRes.json()) as { revoked: number }).toEqual({ revoked: 2 });
+      expect((await revokeRes.json()) as { revoked: number }).toEqual({ revoked: 3 });
 
       expect((await app.request(`/embed/${publicA.token}`)).status).toBe(410);
       expect((await app.request(`/embed/${publicB.token}`)).status).toBe(410);

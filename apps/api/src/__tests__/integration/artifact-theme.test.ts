@@ -236,7 +236,7 @@ describe("viewer-chosen appearance on a share link", () => {
     const { id, token } = await make(app, s);
     const views = async () => {
       const res = await app.request(`/api/v1/artifacts/${id}/shares`, { headers: { Cookie: `oa_session=${s.sessionCookie}` } });
-      return ((await res.json()) as { shares: { viewCount: number }[] }).shares[0]!.viewCount;
+      return ((await res.json()) as { shares: { token: string; viewCount: number }[] }).shares.find((x) => x.token === token)!.viewCount;
     };
     await embed(app, token, "?v=1");
     await embed(app, token, "?v=1&theme=ocean&r=1");

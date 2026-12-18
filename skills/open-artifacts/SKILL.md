@@ -28,6 +28,12 @@ public", "put a password on it", or similar. If a `public` request comes back
 `public_shares_forbidden`, that's team/instance policy working as intended: relay it to the human
 and offer a `team` or `password` link instead, rather than treating it as a bug to route around.
 
+**Every new artifact already gets one link when it is created**: in the team's default mode (`public`
+unless the team or instance configured otherwise), never expiring, with a readable URL built from the
+title (`/s/q3-revenue-report-k3f9x0q2ma`). `oa push` prints it and MCP `create_artifact` returns it as
+`url`. Hand that link to the human. Create another link only when they ask for a different mode, a
+password or an expiry.
+
 ## Setup
 
 Do this check at the start of every session before running any other `oa` command — don't assume
@@ -543,7 +549,7 @@ MCP available, tell the human to run `oa files upload <artifact-id> <file>` them
 the URL it prints back.
 
 `create_share`'s `mode` argument is optional, same rule as the CLI's `--share` with no mode flag:
-omit it to get the team's configured default (usually `team`), and only pass `"team"`, `"password"`,
+omit it to get the team's configured default (`public` unless configured otherwise), and only pass `"team"`, `"password"`,
 or `"public"` when the human asked for that specific kind of link. The result echoes back the mode
 that was actually used — check it rather than assuming. A `"public"` request can come back as the
 tool error `public_shares_forbidden` (with `allowedModes` in the body) if that's disallowed; relay

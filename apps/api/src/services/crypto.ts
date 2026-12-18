@@ -1,6 +1,6 @@
 import argon2 from "argon2";
 import { randomBytes } from "node:crypto";
-import { nanoid } from "nanoid";
+import { customAlphabet, nanoid } from "nanoid";
 
 const ARGON2_OPTS = { type: argon2.argon2id } as const;
 
@@ -54,6 +54,17 @@ export function generateUserCode(): string {
   return code;
 }
 
-export function generateShareToken(): string {
-  return nanoid(24);
+const shareSuffix = customAlphabet("0123456789abcdefghijklmnopqrstuvwxyz", 10);
+
+/** Share tokens read as `<title-slug>-<suffix>`, e.g. `drone-bench-k3f9x0q2ma`. The 10-char suffix
+ *  (~51 bits) keeps them unique and unguessable; titles with no Latin letters fall back to the suffix. */
+export function generateShareToken(title?: string): string {
+  const slug = (title ?? "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .slice(0, 48)
+    .replace(/^-+|-+$/g, "");
+  return slug ? `${slug}-${shareSuffix()}` : shareSuffix();
 }

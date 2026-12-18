@@ -116,6 +116,7 @@ export async function pushCommand(
   try {
     let artifactId = opts.id;
     let expiresAt: string | null | undefined;
+    let createdShare: { url: string; mode: string } | undefined;
     if (artifactId) {
       const res = await client.patch<{ artifact: { expiresAt: string | null } }>(`/artifacts/${artifactId}`, {
         content,
@@ -131,20 +132,26 @@ export async function pushCommand(
       // Updating an existing artifact never needs an org (the id alone identifies it) — only
       // resolve one when we're about to create.
       const org = resolveOrg({ flag: opts.org, creds });
-      const res = await client.post<{ artifact: { id: string; expiresAt: string | null } }>(
+      const res = await client.post<{ artifact: { id: string; expiresAt: string | null }; share?: { url: string; mode: string } }>(
         `/artifacts${org.orgId ? `?orgId=${org.orgId}` : ""}`,
         { title, kind, content, visibility: "org", lifetime: opts.lifetime, theme, width, font, lockAppearance },
       );
       artifactId = res.artifact.id;
       expiresAt = res.artifact.expiresAt;
+      createdShare = res.share;
     }
 
     const result: Record<string, unknown> = { artifactId, expiresAt };
+    if (createdShare) {
+      result.shareUrl = createdShare.url;
+      result.shareMode = createdShare.mode;
+    }
 
-    if (opts.share) {
+    // New artifacts come with a default link; only make another when a specific mode was asked for.
+    const mode = opts.share ? resolveShareModeFlag(opts) : undefined;
+    if (opts.share && (!createdShare || (mode && mode !== createdShare.mode))) {
       // Omitting `mode` (the plain `--share` case) lets the server pick the team's configured
       // default — see resolveShareModeFlag's doc comment for why `--share` itself carries no mode.
-      const mode = resolveShareModeFlag(opts);
       const shareRes = await client.post<{ url: string; mode: string }>(`/artifacts/${artifactId}/shares`, {
         mode,
         password: opts.password,
