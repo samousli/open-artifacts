@@ -45,7 +45,7 @@ export async function registerUser(
         isSuperadmin: input.isSuperadmin ?? false,
       })
       .returning();
-    const mainOrg = await createMainOrg(tx as unknown as Database, user!.id, "Основное пространство");
+    const mainOrg = await createMainOrg(tx as unknown as Database, user!.id, "Main workspace");
     return { userId: user!.id, mainOrgId: mainOrg.id };
   });
 }

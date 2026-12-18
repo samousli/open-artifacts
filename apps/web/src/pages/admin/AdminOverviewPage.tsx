@@ -32,32 +32,32 @@ export function AdminOverviewPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <StatCard label="Артефакты" value={stats.artifacts} />
-        <StatCard label="Команды" value={stats.teamOrgs} />
-        <StatCard label="Основные пространства" value={stats.mainOrgs} />
-        <StatCard label="Агенты" value={stats.agents} />
-        <StatCard label="Пользователи" value={stats.users} />
-        <StatCard label="Хранилище" value={formatBytes(stats.storageBytes)} />
-        {stats.storageEnabled && <StatCard label="Файлы" value={stats.files} />}
+        <StatCard label="Artifacts" value={stats.artifacts} />
+        <StatCard label="Teams" value={stats.teamOrgs} />
+        <StatCard label="Main workspaces" value={stats.mainOrgs} />
+        <StatCard label="Agents" value={stats.agents} />
+        <StatCard label="Users" value={stats.users} />
+        <StatCard label="Storage" value={formatBytes(stats.storageBytes)} />
+        {stats.storageEnabled && <StatCard label="Files" value={stats.files} />}
       </div>
 
       <Card>
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-fg">Последние события</h3>
+          <h3 className="text-sm font-semibold text-fg">Recent events</h3>
           <Link to="/admin/audit" className="text-xs font-medium text-muted hover:text-fg hover:underline">
-            Весь аудит →
+            Full audit log →
           </Link>
         </div>
         <Table>
           <THead>
             <TR>
-              <TH>Когда</TH>
-              <TH>Кто</TH>
-              <TH>Действие</TH>
+              <TH>When</TH>
+              <TH>Who</TH>
+              <TH>Action</TH>
             </TR>
           </THead>
           <TBody>
-            {audit.length === 0 && <TableEmptyRow colSpan={3}>Пока нет событий</TableEmptyRow>}
+            {audit.length === 0 && <TableEmptyRow colSpan={3}>No events yet</TableEmptyRow>}
             {audit.map((entry) => (
               <TR key={entry.id}>
                 <TD className="text-muted">{formatDateTime(entry.at)}</TD>

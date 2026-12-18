@@ -26,111 +26,111 @@ export function AgentInstructionsPage() {
 
   return (
     <PageContainer>
-      <PageHeader title="Подключение агентов" description="Установка скилла, авторизация и шпаргалка команд для ИИ-агентов." />
+      <PageHeader title="Connect agents" description="Skill installation, authorization, and a command cheat sheet for AI agents." />
 
       <div className="flex flex-col gap-4">
         <Card>
-          <CardHeader title="1. Установка скилла через skills.sh" />
+          <CardHeader title="1. Install the skill via skills.sh" />
           <p className="mb-3 text-sm text-muted">
-            Скилл обучает любого ИИ-агента (Claude Code, Cursor, Codex, Windsurf, Antigravity и др.) работать с вашим
-            инстансом Open Artifacts: устанавливать CLI <code>@emaxe/oa</code>, входить, публиковать артефакты и возвращать ссылки в чат.
-            Вместе со скиллом идут четыре готовые дизайн-системы (дашборды, отчёты, промо/презентации, диаграммы) — агент
-            сам выбирает подходящую перед публикацией, поэтому артефакты выглядят единообразно.
+            The skill teaches any AI agent (Claude Code, Cursor, Codex, Windsurf, Antigravity, and others) to work with your
+            Open Artifacts instance: install the <code>@emaxe/oa</code> CLI, sign in, publish artifacts, and return links to the chat.
+            It ships with four ready-made design systems (dashboards, reports, promo/presentations, diagrams). The agent
+            picks the right one before publishing, so artifacts look consistent.
           </p>
 
           <div className="mb-3.5">
-            <strong className="text-sm text-fg">Установка в текущий проект (рекомендуется):</strong>
+            <strong className="text-sm text-fg">Install in the current project (recommended):</strong>
             <CodeBlock text="npx skills add emaxe/open-artifacts" />
           </div>
           <div>
-            <strong className="text-sm text-fg">Установка глобально (для всех проектов на компьютере):</strong>
+            <strong className="text-sm text-fg">Install globally (for all projects on this computer):</strong>
             <CodeBlock text="npx skills add emaxe/open-artifacts -g" />
           </div>
         </Card>
 
         <Card>
-          <CardHeader title="2. Авторизация агента на сервере" description="Личный доступ подходит для большинства случаев; ключ агента — для CI и узких прав." />
+          <CardHeader title="2. Authorize the agent on the server" description="Personal access fits most cases. Use an agent key for CI and narrow permissions." />
 
           <div className="mb-4">
-            <strong className="text-sm text-fg">Способ А: личный доступ (рекомендуется)</strong>
-            <p className="my-1 text-sm text-muted">1. В терминале агент запускает:</p>
+            <strong className="text-sm text-fg">Option A: personal access (recommended)</strong>
+            <p className="my-1 text-sm text-muted">1. The agent runs this in a terminal:</p>
             <CodeBlock text={`oa login --server ${origin}`} />
             <p className="my-1 text-sm text-muted">
-              2. Агент выведет одноразовый код (например, <code>ABCD-1234</code>) и ссылку на подтверждение.
+              2. The agent prints a one-time code (for example, <code>ABCD-1234</code>) and a confirmation link.
             </p>
             <p className="my-1 text-sm text-muted">
-              3. Откройте{" "}
+              3. Open the{" "}
               <Link to="/activate" className="font-medium text-fg underline">
-                страницу подтверждения (/activate)
+                confirmation page (/activate)
               </Link>{" "}
-              и нажмите «Разрешить».
+              and click "Allow".
             </p>
             <p className="my-1 text-sm text-muted">
-              4. Ключ сохранится в <code>~/.config/open-artifacts/credentials.json</code> и будет действовать во всех ваших
-              командах — с вашей текущей ролью в каждой. Выберите команду для конкретного проекта:
+              4. The key is saved to <code>~/.config/open-artifacts/credentials.json</code> and works in all your
+              teams, with your current role in each. Pick a team for a specific project:
             </p>
             <CodeBlock text={"oa orgs\noa use <team-slug>"} />
             <p className="my-1 text-sm text-muted">
-              Выбор сохраняется в <code>.oa.json</code> рядом с проектом (без секретов, можно коммитить), а не глобально на
-              компьютере.
+              The choice is saved in <code>.oa.json</code> next to the project (no secrets, safe to commit), not globally on
+              the computer.
             </p>
           </div>
 
           <div>
-            <strong className="text-sm text-fg">Способ Б: ключ агента, запертый в одной команде (для CI)</strong>
+            <strong className="text-sm text-fg">Option B: agent key locked to one team (for CI)</strong>
             <p className="my-1 text-sm text-muted">
-              Интерактивно: <code>oa login --agent</code> — при подтверждении на странице{" "}
+              Interactive: <code>oa login --agent</code>. On the{" "}
               <Link to="/activate" className="font-medium text-fg underline">
                 /activate
               </Link>{" "}
-              нужно будет явно выбрать команду. Либо выпустите ключ вручную в веб-интерфейсе: выберите команду в сайдбаре,
-              перейдите на вкладку «Агенты» и нажмите «Выпустить ключ». Затем передайте агенту переменные:
+              page you must choose a team explicitly. Or create a key manually in the web UI: pick a team in the sidebar,
+              open the "Agents" tab, and click "Create key". Then pass the agent these variables:
             </p>
             <CodeBlock text={`export OA_SERVER="${origin}"\nexport OA_TOKEN="oa_live_xxxxxxxxxxxxxxxxxxxxxxxx"`} />
           </div>
         </Card>
 
         <Card>
-          <CardHeader title="3. Шпаргалка команд CLI для агента" description={<>Команды через установленный CLI <code>@emaxe/oa</code>.</>} />
+          <CardHeader title="3. CLI command cheat sheet for agents" description={<>Commands via the installed CLI <code>@emaxe/oa</code>.</>} />
           <Table>
             <THead>
               <TR>
-                <TH className="w-2/5">Команда</TH>
-                <TH>Описание</TH>
+                <TH className="w-2/5">Command</TH>
+                <TH>Description</TH>
               </TR>
             </THead>
             <TBody>
               <TR>
                 <TD><code>oa whoami</code></TD>
-                <TD className="text-muted">Проверить валидность токена, сервер, тип ключа и выбранную команду</TD>
+                <TD className="text-muted">Check token validity, server, key type, and the selected team</TD>
               </TR>
               <TR>
                 <TD><code>oa orgs</code></TD>
-                <TD className="text-muted">Список команд, доступных личному ключу, с отметкой текущей</TD>
+                <TD className="text-muted">List teams available to the personal key, with the current one marked</TD>
               </TR>
               <TR>
                 <TD><code>oa use &lt;team-slug&gt;</code></TD>
-                <TD className="text-muted">Выбрать команду по умолчанию для текущего проекта (или <code>--global</code> — для всего компьютера)</TD>
+                <TD className="text-muted">Set the default team for the current project (or <code>--global</code> for the whole computer)</TD>
               </TR>
               <TR>
-                <TD><code>oa push report.html --title "Отчёт" --share</code></TD>
-                <TD className="text-muted">Опубликовать HTML/Markdown/SVG/Mermaid и сразу сгенерировать публичную ссылку</TD>
+                <TD><code>oa push report.html --title "Report" --share</code></TD>
+                <TD className="text-muted">Publish HTML/Markdown/SVG/Mermaid and generate a public link right away</TD>
               </TR>
               <TR>
                 <TD><code>{`oa push report.html --id <id> --message "v2"`}</code></TD>
-                <TD className="text-muted">Обновить существующий артефакт (сохраняет историю версий)</TD>
+                <TD className="text-muted">Update an existing artifact (keeps version history)</TD>
               </TR>
               <TR>
                 <TD><code>{`oa share <id> --password "123" --expires 7d`}</code></TD>
-                <TD className="text-muted">Поделиться артефактом с защитой паролем или ограничением срока жизни</TD>
+                <TD className="text-muted">Share an artifact with password protection or an expiry</TD>
               </TR>
               <TR>
                 <TD><code>oa list</code></TD>
-                <TD className="text-muted">Список всех опубликованных артефактов в текущей команде</TD>
+                <TD className="text-muted">List all published artifacts in the current team</TD>
               </TR>
               <TR>
                 <TD><code>{`oa get <id> -o local.html`}</code></TD>
-                <TD className="text-muted">Скачать текущее содержимое артефакта из инстанса</TD>
+                <TD className="text-muted">Download the artifact's current content from the instance</TD>
               </TR>
             </TBody>
           </Table>
@@ -138,18 +138,18 @@ export function AgentInstructionsPage() {
 
         <Card>
           <CardHeader
-            title="4. Подключение через MCP (Model Context Protocol)"
-            description={<>Встроенный MCP-сервер по адресу <code>{origin}/mcp</code> — подключается напрямую в Cursor, Claude Desktop, Claude Code без CLI.</>}
+            title="4. Connect via MCP (Model Context Protocol)"
+            description={<>Built-in MCP server at <code>{origin}/mcp</code>. Connect it directly in Cursor, Claude Desktop, or Claude Code without the CLI.</>}
           />
           <CodeBlock text={mcpConfig} />
           <p className="mt-3 text-sm text-muted">
-            Личный ключ видит все ваши команды — параметр <code>?orgId=</code> в URL задаёт команду по умолчанию для этого
-            проектного конфига (обычно <code>.mcp.json</code> рядом с проектом). Если у ключа только одна команда, параметр не
-            нужен; если команд несколько и <code>orgId</code> не задан, инструменты вернут список команд и попросят уточнить.
-            Ключ агента (Способ Б) всегда действует в своей единственной команде — параметр ему не нужен.
+            A personal key sees all your teams. The <code>?orgId=</code> URL parameter sets the default team for this
+            project config (usually <code>.mcp.json</code> next to the project). If the key has only one team, the parameter is not
+            needed. If there are several teams and <code>orgId</code> is not set, the tools return the list of teams and ask you to choose.
+            An agent key (Option B) always works in its single team, so it needs no parameter.
           </p>
           <p className="mt-2 text-sm text-muted">
-            <b>Доступные MCP-инструменты:</b> <code>whoami</code>, <code>list_orgs</code>, <code>list_artifacts</code>,{" "}
+            <b>Available MCP tools:</b> <code>whoami</code>, <code>list_orgs</code>, <code>list_artifacts</code>,{" "}
             <code>get_artifact</code>, <code>create_artifact</code>, <code>update_artifact</code>, <code>delete_artifact</code>,{" "}
             <code>create_share</code>, <code>list_shares</code>, <code>revoke_share</code>.
           </p>

@@ -5,22 +5,32 @@ import { sanitizeNextPath, isServerRenderedPath } from "../../lib/next-path";
 import { Spinner } from "../../components/ui/Spinner";
 import { LogoLockup } from "../../components/Logo";
 import { ThemeSwitch } from "../../components/ui/ThemeSwitch";
-import { AuthI18nProvider, useAuthCopy } from "./AuthI18n";
+import { useEffect } from "react";
+import { AUTH_COPY as t } from "./authCopy";
 import { AuthForm } from "./AuthForm";
 import { BrandPanel } from "./BrandPanel";
-import { LangToggle } from "./LangToggle";
 import { EXTERNAL_LINKS, APP_VERSION } from "./links";
 
-const THEME_LABELS = {
-  ru: { light: "Светлая", system: "Авто", dark: "Тёмная" },
-  en: { light: "Light", system: "Auto", dark: "Dark" },
-};
+const THEME_LABELS = { light: "Light", system: "Auto", dark: "Dark" };
 
-function AuthPageContent() {
-  const { t, lang } = useAuthCopy();
+/**
+ * `/`, `/login`, and `/register` all render this — see App.tsx's comment on why `/login` must
+ * keep existing as a route (apps/api/src/routes/public.ts redirects there for a restricted share).
+ * Absorbs the old RootRoute.tsx's signed-in redirect (this used to be the marketing landing's
+ * job) plus RegisterPage.tsx's `?invite=` redirect — both pages are gone, see App.tsx.
+ */
+export function AuthPage() {
   const { me, loading } = useAuth();
   const [searchParams] = useSearchParams();
   const wide = useMediaQuery("(min-width: 1024px)");
+
+  useEffect(() => {
+    const prevTitle = document.title;
+    document.title = t.meta.title;
+    return () => {
+      document.title = prevTitle;
+    };
+  }, []);
 
   // Old invite links point at /register?invite=TOKEN or /?invite=TOKEN. /invite/:token is the
   // canonical landing page for one — it knows how to prefill/lock the email and handle every
@@ -53,8 +63,7 @@ function AuthPageContent() {
       <div className="flex flex-col gap-6 px-4 py-8 sm:px-8 sm:py-10">
         <div className="flex items-center justify-end">
           <div className="flex items-center gap-2">
-            <LangToggle />
-            <ThemeSwitch labels={THEME_LABELS[lang]} />
+            <ThemeSwitch labels={THEME_LABELS} />
           </div>
         </div>
 
@@ -76,19 +85,5 @@ function AuthPageContent() {
 
       {wide && <BrandPanel />}
     </div>
-  );
-}
-
-/**
- * `/`, `/login`, and `/register` all render this — see App.tsx's comment on why `/login` must
- * keep existing as a route (apps/api/src/routes/public.ts redirects there for a restricted share).
- * Absorbs the old RootRoute.tsx's signed-in redirect (this used to be the marketing landing's
- * job) plus RegisterPage.tsx's `?invite=` redirect — both pages are gone, see App.tsx.
- */
-export function AuthPage() {
-  return (
-    <AuthI18nProvider>
-      <AuthPageContent />
-    </AuthI18nProvider>
   );
 }

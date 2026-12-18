@@ -1,4 +1,4 @@
-/** Up to two initials from a name: "Иван Петров" -> "ИП", "Marketing" -> "M", "" -> "?". */
+/** Up to two initials from a name: "Jane Doe" -> "JD", "Marketing" -> "M", "" -> "?". */
 export function monogram(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "?";

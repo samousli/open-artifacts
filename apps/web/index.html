@@ -1,23 +1,18 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Open Artifacts</title>
-    <!-- Static defaults for the whole SPA (no SSR — see apps/api/src/app.ts's readFileSync fallback).
-         The sign-in screen (pages/auth/AuthI18nProvider) swaps <title> at runtime for JS-executing
-         crawlers, but social unfurlers (Telegram, Slack, X, Facebook) never run JS, so they always
-         see this Russian version — acceptable since Russian is the primary audience and matches
-         the document's default lang. This is a private, self-hosted instance now (the public
-         marketing pitch moved to https://emaxe.github.io/open-artifacts/, apps/landing), so the
-         description below describes the sign-in screen rather than pitching the product. -->
-    <meta name="description" content="Вход в self-hosted хостинг артефактов для AI-агентов." />
+    <!-- Static defaults for the whole SPA (no SSR; see apps/api/src/app.ts's readFileSync fallback). Social
+         unfurlers never run JS, so they see these tags rather than the runtime <title>. -->
+    <meta name="description" content="Sign in to a self-hosted artifact host for AI agents." />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#e6e0d2" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171913" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Open Artifacts" />
     <meta property="og:title" content="Open Artifacts" />
-    <meta property="og:description" content="Вход в self-hosted хостинг артефактов для AI-агентов." />
+    <meta property="og:description" content="Sign in to a self-hosted artifact host for AI agents." />
     <meta property="og:image" content="/brand/logo-lockup.png" />
     <meta name="twitter:card" content="summary" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />

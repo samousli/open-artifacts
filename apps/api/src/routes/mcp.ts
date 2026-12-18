@@ -428,7 +428,7 @@ function createMcpServer(
               "password needed. 'password' = anyone with the link and the password. 'public' = anyone with the link, " +
               "no login or password — the team or instance may forbid this, returning public_shares_forbidden.",
           ),
-        label: z.string().max(100).optional().describe("Optional internal name shown only to managers in the 'Шаринг' table, never to a visitor of the link"),
+        label: z.string().max(100).optional().describe("Optional internal name shown only to managers in the 'Sharing' table, never to a visitor of the link"),
         password: z.string().min(4).max(200).optional(),
         expires: z.union([z.string(), z.number()]).optional().describe("e.g. '7d', '12h', or omit for never"),
         versionNo: z.number().int().positive().optional().describe("Pin the link to a specific version instead of always showing the latest"),

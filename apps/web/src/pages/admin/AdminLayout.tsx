@@ -22,15 +22,15 @@ export function AdminLayout() {
 
   return (
     <PageContainer wide>
-      <PageHeader title="Админка" />
+      <PageHeader title="Admin" />
       <Tabs
         className="mb-6"
         items={[
-          { to: "/admin", label: "Обзор", end: true },
-          { to: "/admin/users", label: "Пользователи" },
-          { to: "/admin/teams", label: "Команды" },
-          { to: "/admin/audit", label: "Аудит" },
-          { to: "/admin/settings", label: "Настройки инстанса" },
+          { to: "/admin", label: "Overview", end: true },
+          { to: "/admin/users", label: "Users" },
+          { to: "/admin/teams", label: "Teams" },
+          { to: "/admin/audit", label: "Audit" },
+          { to: "/admin/settings", label: "Instance settings" },
         ]}
       />
       <Outlet />

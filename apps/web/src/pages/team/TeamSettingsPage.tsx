@@ -59,7 +59,7 @@ export function TeamSettingsPage() {
   useEffect(() => {
     setLoading(true);
     load()
-      .catch(() => toast.show("Не удалось загрузить настройки команды", "error"))
+      .catch(() => toast.show("Failed to load team settings", "error"))
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orgId]);
@@ -75,10 +75,10 @@ export function TeamSettingsPage() {
     setSavingName(true);
     try {
       await api.patch(`/orgs/${orgId}`, { name: nameDraft.trim() });
-      toast.show("Название сохранено", "success");
+      toast.show("Name saved", "success");
       await load();
     } catch (err) {
-      toast.show(err instanceof ApiError ? err.message : "Не удалось сохранить название", "error");
+      toast.show(err instanceof ApiError ? err.message : "Failed to save name", "error");
     } finally {
       setSavingName(false);
     }
@@ -88,10 +88,10 @@ export function TeamSettingsPage() {
     if (!orgId) return;
     try {
       await api.patch(`/orgs/${orgId}`, { maxArtifactLifetimeMinutes: minutes });
-      toast.show("Срок жизни артефактов сохранён", "success");
+      toast.show("Artifact lifetime saved", "success");
       await load();
     } catch (err) {
-      toast.show(err instanceof ApiError ? err.message : "Не удалось изменить срок жизни артефактов", "error");
+      toast.show(err instanceof ApiError ? err.message : "Failed to change artifact lifetime", "error");
     }
   }
 
@@ -99,10 +99,10 @@ export function TeamSettingsPage() {
     if (!orgId) return;
     try {
       await api.patch(`/orgs/${orgId}`, { [field]: bytes });
-      toast.show("Квота сохранена", "success");
+      toast.show("Quota saved", "success");
       await load();
     } catch (err) {
-      toast.show(err instanceof ApiError ? err.message : "Не удалось изменить квоту", "error");
+      toast.show(err instanceof ApiError ? err.message : "Failed to change quota", "error");
     }
   }
 
@@ -110,10 +110,10 @@ export function TeamSettingsPage() {
     if (!orgId) return;
     try {
       await api.patch(`/orgs/${orgId}`, patch);
-      toast.show("Настройки ссылок сохранены", "success");
+      toast.show("Link settings saved", "success");
       await load();
     } catch (err) {
-      toast.show(err instanceof ApiError ? err.message : "Не удалось изменить настройки ссылок", "error");
+      toast.show(err instanceof ApiError ? err.message : "Failed to change link settings", "error");
     }
   }
 
@@ -121,10 +121,10 @@ export function TeamSettingsPage() {
     if (!orgId) return;
     try {
       await api.patch(`/orgs/${orgId}`, { theme });
-      toast.show("Тема артефактов сохранена", "success");
+      toast.show("Artifact theme saved", "success");
       await load();
     } catch (err) {
-      toast.show(err instanceof ApiError ? err.message : "Не удалось изменить тему", "error");
+      toast.show(err instanceof ApiError ? err.message : "Failed to change theme", "error");
     }
   }
 
@@ -138,7 +138,7 @@ export function TeamSettingsPage() {
       setActivePublicShares(policy.activePublicShares);
       setRevokeDialogOpen(true);
     } catch (err) {
-      toast.show(err instanceof ApiError ? err.message : "Не удалось проверить активные ссылки", "error");
+      toast.show(err instanceof ApiError ? err.message : "Failed to check active links", "error");
     }
   }
 
@@ -149,14 +149,14 @@ export function TeamSettingsPage() {
       await api.patch(`/orgs/${orgId}`, { allowPublicShares: false });
       if (revoke) {
         const res = await api.post<{ revoked: number }>(`/orgs/${orgId}/shares/revoke-public`);
-        toast.show(`Отозвано ссылок: ${res.revoked}`, "success");
+        toast.show(`Links revoked: ${res.revoked}`, "success");
       } else {
-        toast.show("Публичные ссылки запрещены для новых", "success");
+        toast.show("Public links are now forbidden for new shares", "success");
       }
       setRevokeDialogOpen(false);
       await load();
     } catch (err) {
-      toast.show(err instanceof ApiError ? err.message : "Не удалось изменить настройки ссылок", "error");
+      toast.show(err instanceof ApiError ? err.message : "Failed to change link settings", "error");
     }
   }
 
@@ -171,14 +171,14 @@ export function TeamSettingsPage() {
       });
       toast.show(
         res.accountExists
-          ? "Приглашение отправлено — он увидит его в разделе «Приглашения»"
-          : `Приглашение создано. Отправьте ссылку: ${res.acceptUrl}`,
+          ? "Invite sent. They will see it under Invites"
+          : `Invite created. Send this link: ${res.acceptUrl}`,
         "success",
       );
       setInviteEmail("");
       await load();
     } catch (err) {
-      toast.show(err instanceof ApiError ? err.message : "Не удалось создать приглашение", "error");
+      toast.show(err instanceof ApiError ? err.message : "Failed to create invite", "error");
     } finally {
       setInviting(false);
     }
@@ -190,14 +190,14 @@ export function TeamSettingsPage() {
       await api.patch(`/orgs/${orgId}/members/${userId}`, { role });
       await load();
     } catch (err) {
-      toast.show(err instanceof ApiError ? err.message : "Не удалось изменить роль", "error");
+      toast.show(err instanceof ApiError ? err.message : "Failed to change role", "error");
     }
   }
 
   async function handleRemoveMember() {
     if (!orgId || !confirmRemove) return;
     await api.delete(`/orgs/${orgId}/members/${confirmRemove.userId}`);
-    toast.show("Участник удалён", "success");
+    toast.show("Member removed", "success");
     await load();
   }
 
@@ -205,20 +205,20 @@ export function TeamSettingsPage() {
     if (!orgId) return;
     try {
       await api.delete(`/orgs/${orgId}/invites/${inviteId}`);
-      toast.show("Приглашение отозвано", "info");
+      toast.show("Invite revoked", "info");
       await load();
     } catch (err) {
-      toast.show(err instanceof ApiError ? err.message : "Не удалось отозвать приглашение", "error");
+      toast.show(err instanceof ApiError ? err.message : "Failed to revoke invite", "error");
     }
   }
 
   async function handleReissue(invite: OrgInvite) {
     try {
       const res = await api.post<{ acceptUrl: string }>(`/orgs/${orgId}/invites`, { email: invite.email, role: invite.role });
-      toast.show(`Новая ссылка: ${res.acceptUrl}`, "success");
+      toast.show(`New link: ${res.acceptUrl}`, "success");
       await load();
     } catch (err) {
-      toast.show(err instanceof ApiError ? err.message : "Не удалось перевыпустить приглашение", "error");
+      toast.show(err instanceof ApiError ? err.message : "Failed to reissue invite", "error");
     }
   }
 
@@ -226,45 +226,45 @@ export function TeamSettingsPage() {
     if (!orgId) return;
     try {
       await api.delete(`/orgs/${orgId}/members/${me!.id}`);
-      toast.show("Вы покинули команду", "info");
+      toast.show("You left the team", "info");
       await refresh();
       navigate("/teams");
     } catch (err) {
-      toast.show(err instanceof ApiError ? err.message : "Не удалось покинуть команду", "error");
+      toast.show(err instanceof ApiError ? err.message : "Failed to leave the team", "error");
     }
   }
 
   return (
     <div className="flex flex-col gap-4">
       <Card>
-        <CardHeader title="Общее" description={`Создана ${formatDateTime(detail.createdAt)}`} />
+        <CardHeader title="General" description={`Created ${formatDateTime(detail.createdAt)}`} />
         <form onSubmit={handleSaveName} className="flex flex-wrap items-end gap-3">
-          <Field label="Название" className="min-w-52 flex-1">
+          <Field label="Name" className="min-w-52 flex-1">
             <Input value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} disabled={!canManageTeam} required />
           </Field>
           {canManageTeam && (
             <Button type="submit" loading={savingName} disabled={nameDraft.trim() === detail.name}>
-              Сохранить
+              Save
             </Button>
           )}
         </form>
         <div className="mt-3 flex flex-wrap gap-2 text-xs text-muted">
           <Badge>slug: {detail.slug}</Badge>
-          {detail.kind === "main" && <Badge variant="accent">Основное пространство</Badge>}
-          <Badge>{detail.memberCount} участников</Badge>
-          <Badge>{detail.artifactCount} артефактов</Badge>
+          {detail.kind === "main" && <Badge variant="accent">Main workspace</Badge>}
+          <Badge>{detail.memberCount} members</Badge>
+          <Badge>{detail.artifactCount} artifacts</Badge>
         </div>
       </Card>
 
       <Card>
         <CardHeader
-          title="Время жизни артефактов"
-          description={`Инстанс допускает не больше ${formatLifetime(detail.globalMaxArtifactLifetimeMinutes)}. Уменьшение необратимо укорачивает срок уже созданных артефактов.`}
+          title="Artifact lifetime"
+          description={`The instance allows at most ${formatLifetime(detail.globalMaxArtifactLifetimeMinutes)}. Lowering it irreversibly shortens the lifetime of existing artifacts.`}
         />
         {detail.maxArtifactLifetimeMinutes === null ? (
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-sm text-muted">
-              Наследуется лимит инстанса: <strong className="text-fg">{formatLifetime(detail.effectiveMaxArtifactLifetimeMinutes)}</strong>
+              Inherits the instance limit: <strong className="text-fg">{formatLifetime(detail.effectiveMaxArtifactLifetimeMinutes)}</strong>
             </p>
             {canManageTeam && (
               <Button
@@ -272,7 +272,7 @@ export function TeamSettingsPage() {
                 size="sm"
                 onClick={() => handleSaveLifetime(detail.globalMaxArtifactLifetimeMinutes ?? 1440)}
               >
-                Задать своё значение
+                Set a custom value
               </Button>
             )}
           </div>
@@ -286,7 +286,7 @@ export function TeamSettingsPage() {
             />
             {canManageTeam && (
               <Button variant="ghost" size="sm" onClick={() => handleSaveLifetime(null)}>
-                Наследовать лимит инстанса
+                Inherit the instance limit
               </Button>
             )}
           </div>
@@ -294,10 +294,10 @@ export function TeamSettingsPage() {
       </Card>
 
       <Card>
-        <CardHeader title="Хранилище" description={`Используется: ${formatQuota(detail.usedBytes)}. Считаются исходники артефактов и загруженные файлы вместе.`} />
+        <CardHeader title="Storage" description={`Used: ${formatQuota(detail.usedBytes)}. Artifact sources and uploaded files are counted together.`} />
         <div className="flex flex-col gap-4 sm:flex-row sm:gap-8">
           <QuotaField
-            label="Квота команды"
+            label="Team quota"
             value={detail.storageQuotaBytes}
             globalValue={detail.globalOrgQuotaBytes}
             effectiveValue={detail.effectiveOrgQuotaBytes}
@@ -305,7 +305,7 @@ export function TeamSettingsPage() {
             onSave={(bytes) => handleSaveQuota("storageQuotaBytes", bytes)}
           />
           <QuotaField
-            label="Квота на артефакт"
+            label="Per-artifact quota"
             value={detail.artifactQuotaBytes}
             globalValue={detail.globalArtifactQuotaBytes}
             effectiveValue={detail.effectiveArtifactQuotaBytes}
@@ -317,20 +317,20 @@ export function TeamSettingsPage() {
 
       <Card>
         <CardHeader
-          title="Ссылки на артефакты"
-          description={`Инстанс ${detail.globalAllowPublicShares ? "разрешает" : "запрещает"} публичные ссылки; настройка по умолчанию на инстансе — «${label(DEFAULT_SHARE_MODE_LABELS, detail.globalDefaultShareMode)}».`}
+          title="Artifact links"
+          description={`The instance ${detail.globalAllowPublicShares ? "allows" : "forbids"} public links; the instance default is "${label(DEFAULT_SHARE_MODE_LABELS, detail.globalDefaultShareMode)}".`}
         />
         <div className="flex flex-col gap-4">
           <div>
-            <p className="mb-2 text-sm font-medium text-fg">Ссылка по умолчанию</p>
+            <p className="mb-2 text-sm font-medium text-fg">Default link mode</p>
             {detail.defaultShareMode === null ? (
               <div className="flex flex-wrap items-center gap-3">
                 <p className="text-sm text-muted">
-                  Наследуется настройка инстанса: <strong className="text-fg">{label(DEFAULT_SHARE_MODE_LABELS, detail.effectiveDefaultShareMode)}</strong>
+                  Inherits the instance setting: <strong className="text-fg">{label(DEFAULT_SHARE_MODE_LABELS, detail.effectiveDefaultShareMode)}</strong>
                 </p>
                 {canManageTeam && (
                   <Button variant="secondary" size="sm" onClick={() => handleSaveSharePolicy({ defaultShareMode: detail.globalDefaultShareMode })}>
-                    Задать своё значение
+                    Set a custom value
                   </Button>
                 )}
               </div>
@@ -349,14 +349,14 @@ export function TeamSettingsPage() {
                 </Select>
                 {canManageTeam && (
                   <Button variant="ghost" size="sm" onClick={() => handleSaveSharePolicy({ defaultShareMode: null })}>
-                    Наследовать настройку инстанса
+                    Inherit the instance setting
                   </Button>
                 )}
               </div>
             )}
           </div>
           <div>
-            <p className="mb-2 text-sm font-medium text-fg">Публичные ссылки</p>
+            <p className="mb-2 text-sm font-medium text-fg">Public links</p>
             <div className="flex flex-wrap items-center gap-3">
               <Select
                 value={detail.allowPublicShares ? "allow" : "forbid"}
@@ -364,10 +364,10 @@ export function TeamSettingsPage() {
                 onChange={(e) => handleTogglePublicShares(e.target.value === "allow")}
                 className="h-8 w-64"
               >
-                <option value="allow">Разрешены</option>
-                <option value="forbid">Запрещены</option>
+                <option value="allow">Allowed</option>
+                <option value="forbid">Forbidden</option>
               </Select>
-              {!detail.globalAllowPublicShares && <span className="text-xs text-muted">Запрещено на уровне инстанса</span>}
+              {!detail.globalAllowPublicShares && <span className="text-xs text-muted">Forbidden at the instance level</span>}
             </div>
           </div>
         </div>
@@ -375,30 +375,30 @@ export function TeamSettingsPage() {
 
       <Card>
         <CardHeader
-          title="Тема артефактов"
-          description={`Артефакты команды оформляются этой темой, если у артефакта нет своей. Тема сервиса — «${themeName(detail.globalTheme)}».`}
+          title="Artifact theme"
+          description={`Team artifacts use this theme unless an artifact sets its own. The service theme is "${themeName(detail.globalTheme)}".`}
         />
         <ThemePicker
           value={detail.theme}
           onChange={handleSaveTheme}
           disabled={!canManageTeam}
-          inheritLabel={`Сейчас: ${themeName(detail.globalTheme)}`}
+          inheritLabel={`Currently: ${themeName(detail.globalTheme)}`}
         />
       </Card>
 
       <Card>
-        <CardHeader title="Участники" />
+        <CardHeader title="Members" />
         <Table>
           <THead>
             <TR>
-              <TH>Имя</TH>
+              <TH>Name</TH>
               <TH>Email</TH>
-              <TH>Роль</TH>
+              <TH>Role</TH>
               <TH />
             </TR>
           </THead>
           <TBody>
-            {members.length === 0 && <TableEmptyRow colSpan={4}>Нет участников</TableEmptyRow>}
+            {members.length === 0 && <TableEmptyRow colSpan={4}>No members</TableEmptyRow>}
             {members.map((m) => (
               <TR key={m.userId}>
                 <TD>{m.name}</TD>
@@ -419,7 +419,7 @@ export function TeamSettingsPage() {
                 <TD className="text-right">
                   {canManageTeam && m.userId !== me?.id && (
                     <Button variant="ghost" size="sm" onClick={() => setConfirmRemove(m)}>
-                      Удалить
+                      Remove
                     </Button>
                   )}
                 </TD>
@@ -431,12 +431,12 @@ export function TeamSettingsPage() {
 
       {canManageTeam && (
         <Card>
-          <CardHeader title="Приглашения" description="Ссылка одноразовая: повторное приглашение того же email перевыпускает её." />
+          <CardHeader title="Invites" description="The link is single-use: inviting the same email again reissues it." />
           <form onSubmit={handleInvite} className="mb-4 flex flex-wrap items-end gap-3">
             <Field label="Email" className="min-w-52 flex-1">
               <Input type="email" placeholder="email@example.com" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} required />
             </Field>
-            <Field label="Роль">
+            <Field label="Role">
               <Select value={inviteRole} onChange={(e) => setInviteRole(e.target.value)} className="w-36">
                 {ROLE_OPTIONS.map((r) => (
                   <option key={r} value={r}>
@@ -446,36 +446,36 @@ export function TeamSettingsPage() {
               </Select>
             </Field>
             <Button type="submit" loading={inviting}>
-              Пригласить
+              Invite
             </Button>
           </form>
           <Table>
             <THead>
               <TR>
                 <TH>Email</TH>
-                <TH>Роль</TH>
-                <TH>Статус</TH>
-                <TH>Истекает</TH>
+                <TH>Role</TH>
+                <TH>Status</TH>
+                <TH>Expires</TH>
                 <TH />
               </TR>
             </THead>
             <TBody>
-              {invites.length === 0 && <TableEmptyRow colSpan={5}>Нет активных приглашений</TableEmptyRow>}
+              {invites.length === 0 && <TableEmptyRow colSpan={5}>No active invites</TableEmptyRow>}
               {invites.map((inv) => (
                 <TR key={inv.id}>
                   <TD>{inv.email}</TD>
                   <TD>{label(ORG_ROLE_LABELS, inv.role)}</TD>
                   <TD>
-                    <Badge variant={inv.expired ? "warning" : "neutral"}>{inv.expired ? "Истекло" : label(INVITE_STATUS_LABELS, inv.status)}</Badge>
+                    <Badge variant={inv.expired ? "warning" : "neutral"}>{inv.expired ? "Expired" : label(INVITE_STATUS_LABELS, inv.status)}</Badge>
                   </TD>
                   <TD className="text-muted">{formatDateTime(inv.expiresAt)}</TD>
                   <TD className="flex justify-end gap-2">
-                    <CopyButton value={`${window.location.origin}/invite/${inv.token}`} label="Ссылка" />
+                    <CopyButton value={`${window.location.origin}/invite/${inv.token}`} label="Link" />
                     <Button variant="ghost" size="sm" onClick={() => handleReissue(inv)}>
-                      Заново
+                      Reissue
                     </Button>
                     <Button variant="ghost" size="sm" onClick={() => handleRevokeInvite(inv.id)}>
-                      Отозвать
+                      Revoke
                     </Button>
                   </TD>
                 </TR>
@@ -487,11 +487,11 @@ export function TeamSettingsPage() {
 
       {detail.kind !== "main" && (
         <Card>
-          <CardHeader title="Опасная зона" />
+          <CardHeader title="Danger zone" />
           <div className="flex items-center justify-between">
-            <p className="text-sm text-muted">Вы больше не будете видеть артефакты и участников этой команды.</p>
+            <p className="text-sm text-muted">You will no longer see this team's artifacts or members.</p>
             <Button variant="danger" onClick={() => setConfirmLeave(true)}>
-              Покинуть команду
+              Leave team
             </Button>
           </div>
         </Card>
@@ -501,30 +501,30 @@ export function TeamSettingsPage() {
         open={!!confirmRemove}
         onClose={() => setConfirmRemove(null)}
         onConfirm={handleRemoveMember}
-        title="Удалить участника"
-        description={confirmRemove ? `${confirmRemove.name ?? confirmRemove.email} потеряет доступ к этой команде.` : undefined}
-        confirmLabel="Удалить"
+        title="Remove member"
+        description={confirmRemove ? `${confirmRemove.name ?? confirmRemove.email} will lose access to this team.` : undefined}
+        confirmLabel="Remove"
       />
       <ConfirmDialog
         open={confirmLeave}
         onClose={() => setConfirmLeave(false)}
         onConfirm={handleLeave}
-        title="Покинуть команду"
-        description="Вы потеряете доступ к артефактам и участникам этой команды."
-        confirmLabel="Покинуть"
+        title="Leave team"
+        description="You will lose access to this team's artifacts and members."
+        confirmLabel="Leave"
       />
 
-      <Dialog open={revokeDialogOpen} onClose={() => setRevokeDialogOpen(false)} title={`Найдено ${activePublicShares} активных публичных ссылок`}>
+      <Dialog open={revokeDialogOpen} onClose={() => setRevokeDialogOpen(false)} title={`Found ${activePublicShares} active public links`}>
         <div className="flex flex-col gap-3">
           <p className="text-sm text-muted">
-            Запрет действует только на новые ссылки. Уже созданные публичные ссылки продолжат работать, пока их не отозвать.
+            The ban applies to new links only. Existing public links keep working until you revoke them.
           </p>
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="secondary" onClick={() => handleForbidAndRevoke(false)}>
-              Только запретить новые
+              Forbid new only
             </Button>
             <Button variant="danger" onClick={() => handleForbidAndRevoke(true)}>
-              Запретить и отозвать все
+              Forbid and revoke all
             </Button>
           </div>
         </div>
@@ -563,25 +563,25 @@ function QuotaField({
       {value === null ? (
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-sm text-muted">
-            Наследуется: <strong className="text-fg">{formatQuota(effectiveValue)}</strong>
+            Inherited: <strong className="text-fg">{formatQuota(effectiveValue)}</strong>
           </p>
           {canManage && (
             <Button variant="secondary" size="sm" onClick={() => onSave(globalValue ?? 1024 * 1024 * 1024)}>
-              Задать своё значение
+              Set a custom value
             </Button>
           )}
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
           <Input type="number" min={1} className="w-28" value={draftMb} onChange={(e) => setDraftMb(e.target.value)} disabled={!canManage} />
-          <span className="text-sm text-muted">МБ</span>
+          <span className="text-sm text-muted">MB</span>
           {canManage && (
             <>
               <Button variant="secondary" size="sm" disabled={!draftMb || Number(draftMb) * 1024 * 1024 === value} onClick={() => onSave(Math.round(Number(draftMb) * 1024 * 1024))}>
-                Сохранить
+                Save
               </Button>
               <Button variant="ghost" size="sm" onClick={() => onSave(null)}>
-                Наследовать
+                Inherit
               </Button>
             </>
           )}

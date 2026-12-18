@@ -60,32 +60,32 @@ export function AgentsPage() {
 
   return (
     <>
-      <PageHeader title="Агенты и ключи" />
+      <PageHeader title="Agents and keys" />
 
       <Card className="mb-4">
         <form onSubmit={createAgent} className="flex flex-wrap items-end gap-3">
-          <Field label="Имя агента" className="min-w-64 flex-1">
-            <Input placeholder="например, my-langchain-bot" value={name} onChange={(e) => setName(e.target.value)} required />
+          <Field label="Agent name" className="min-w-64 flex-1">
+            <Input placeholder="e.g. my-langchain-bot" value={name} onChange={(e) => setName(e.target.value)} required />
           </Field>
-          <Button type="submit">Создать агента</Button>
+          <Button type="submit">Create agent</Button>
         </form>
       </Card>
 
       {issuedToken && (
         <Card className="mb-4 border-accent">
-          <p className="mb-2 text-sm font-medium text-fg">Новый API-ключ (показывается один раз):</p>
+          <p className="mb-2 text-sm font-medium text-fg">New API key (shown once):</p>
           <div className="mb-2 flex items-start gap-2">
             <pre className="flex-1 overflow-x-auto whitespace-pre-wrap break-all rounded-control bg-panel-muted p-2.5 text-xs">{issuedToken}</pre>
             <CopyButton value={issuedToken} />
           </div>
           <Button variant="secondary" size="sm" onClick={() => setIssuedToken(null)}>
-            Скрыть
+            Hide
           </Button>
         </Card>
       )}
 
       {agents.length === 0 ? (
-        <EmptyState icon={<UsersIcon size={28} />} title="Агентов пока нет" description="Создайте агента выше, чтобы выпустить для него API-ключ." />
+        <EmptyState icon={<UsersIcon size={28} />} title="No agents yet" description="Create an agent above to issue it an API key." />
       ) : (
         <div className="flex flex-col gap-4">
           {agents.map((agent) => (
@@ -129,7 +129,7 @@ function AgentCard({ agent, onIssued }: { agent: Agent; onIssued: (token: string
 
   return (
     <Card>
-      <CardHeader title={agent.name} description={`Создан ${formatDate(agent.createdAt)}`} />
+      <CardHeader title={agent.name} description={`Created ${formatDate(agent.createdAt)}`} />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         {ALL_SCOPES.map((scope) => (
           <label key={scope} className="flex items-center gap-1.5 text-sm">
@@ -137,23 +137,23 @@ function AgentCard({ agent, onIssued }: { agent: Agent; onIssued: (token: string
             <span className="text-muted">{scope}</span>
           </label>
         ))}
-        <Input className="w-28" value={ttl} onChange={(e) => setTtl(e.target.value)} placeholder="TTL, напр. 90d" />
+        <Input className="w-28" value={ttl} onChange={(e) => setTtl(e.target.value)} placeholder="TTL, e.g. 90d" />
         <Button variant="secondary" size="sm" onClick={issueKey}>
-          Выпустить ключ
+          Create key
         </Button>
       </div>
       <Table>
         <THead>
           <TR>
-            <TH>Префикс</TH>
+            <TH>Prefix</TH>
             <TH>Scopes</TH>
-            <TH>Истекает</TH>
-            <TH>Последнее использование</TH>
+            <TH>Expires</TH>
+            <TH>Last used</TH>
             <TH />
           </TR>
         </THead>
         <TBody>
-          {keys.length === 0 && <TableEmptyRow colSpan={5}>Ключей ещё нет</TableEmptyRow>}
+          {keys.length === 0 && <TableEmptyRow colSpan={5}>No keys yet</TableEmptyRow>}
           {keys.map((k) => (
             <TR key={k.id}>
               <TD className="font-mono text-xs">oa_live_{k.prefix}_…</TD>
@@ -164,11 +164,11 @@ function AgentCard({ agent, onIssued }: { agent: Agent; onIssued: (token: string
                   ))}
                 </div>
               </TD>
-              <TD className="text-muted">{k.expiresAt ? formatDate(k.expiresAt) : "никогда"}</TD>
-              <TD className="text-muted">{k.lastUsedAt ? formatDateTime(k.lastUsedAt) : "ещё не использовался"}</TD>
+              <TD className="text-muted">{k.expiresAt ? formatDate(k.expiresAt) : "never"}</TD>
+              <TD className="text-muted">{k.lastUsedAt ? formatDateTime(k.lastUsedAt) : "not used yet"}</TD>
               <TD className="text-right">
                 <Button variant="ghost" size="sm" onClick={() => revoke(k.id)}>
-                  Отозвать
+                  Revoke
                 </Button>
               </TD>
             </TR>

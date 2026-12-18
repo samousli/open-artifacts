@@ -26,7 +26,7 @@ function mapInviteError(err: unknown): { status: 400 | 403 | 404 | 409 | 410; co
 }
 
 // The only discovery channel for an existing user's pending invites — there is no email delivery
-// in this project, so the web app polls this to render the "Приглашения" sidebar badge and list.
+// in this project, so the web app polls this to render the "Invites" sidebar badge and list.
 // Registered before the "/invites/:token" catch-all below: Hono matches routes in registration
 // order, so a static "/invites/me" must come first or ":token" would swallow "me" as a literal token.
 inviteRoutes.get("/invites/me", requireAuth, async (c) => {

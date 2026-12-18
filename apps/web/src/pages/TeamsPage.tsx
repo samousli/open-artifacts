@@ -60,10 +60,10 @@ export function TeamsPage() {
       setNewOrgName("");
       setCreateOpen(false);
       await refresh();
-      toast.show("Команда создана", "success");
+      toast.show("Team created", "success");
       navigate(`/t/${org.id}`);
     } catch (err) {
-      toast.show(err instanceof ApiError ? err.message : "Не удалось создать команду", "error");
+      toast.show(err instanceof ApiError ? err.message : "Failed to create team", "error");
     } finally {
       setCreating(false);
     }
@@ -72,12 +72,12 @@ export function TeamsPage() {
   return (
     <PageContainer>
       <PageHeader
-        title="Команды"
-        action={<Button onClick={() => setCreateOpen(true)}>Создать команду</Button>}
+        title="Teams"
+        action={<Button onClick={() => setCreateOpen(true)}>Create team</Button>}
       />
 
       <Card>
-        <CardHeader title="Все команды" action={<SearchInput value={search} onChange={(v) => { setPage(1); setSearch(v); }} className="w-56" />} />
+        <CardHeader title="All teams" action={<SearchInput value={search} onChange={(v) => { setPage(1); setSearch(v); }} className="w-56" />} />
         {loading ? (
           <TableSkeleton rows={5} cols={4} />
         ) : (
@@ -85,14 +85,14 @@ export function TeamsPage() {
             <Table>
               <THead>
                 <TR>
-                  <TH>Команда</TH>
-                  <TH>Роль</TH>
-                  <TH>Участники</TH>
-                  <TH>Артефакты</TH>
+                  <TH>Team</TH>
+                  <TH>Role</TH>
+                  <TH>Members</TH>
+                  <TH>Artifacts</TH>
                 </TR>
               </THead>
               <TBody>
-                {orgs.length === 0 && <TableEmptyRow colSpan={4}>Ничего не найдено</TableEmptyRow>}
+                {orgs.length === 0 && <TableEmptyRow colSpan={4}>Nothing found</TableEmptyRow>}
                 {orgs.map((o) => (
                   <TR key={o.id}>
                     <TD>
@@ -112,17 +112,17 @@ export function TeamsPage() {
         )}
       </Card>
 
-      <Dialog open={createOpen} onClose={() => setCreateOpen(false)} title="Создать команду">
+      <Dialog open={createOpen} onClose={() => setCreateOpen(false)} title="Create team">
         <form onSubmit={createOrg} className="flex flex-col gap-3">
-          <Field label="Название" required>
+          <Field label="Name" required>
             <Input value={newOrgName} onChange={(e) => setNewOrgName(e.target.value)} required autoFocus />
           </Field>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>
-              Отмена
+              Cancel
             </Button>
             <Button type="submit" loading={creating}>
-              Создать
+              Create
             </Button>
           </div>
         </form>

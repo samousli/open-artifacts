@@ -54,7 +54,7 @@ export function Dialog({ open, onClose, title, children, className }: DialogProp
     >
       <div className="flex items-center justify-between px-5 pt-5 pb-2">
         <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
-        <button type="button" onClick={onClose} aria-label="Закрыть" className="text-muted hover:text-fg">
+        <button type="button" onClick={onClose} aria-label="Close" className="text-muted hover:text-fg">
           <XIcon size={16} />
         </button>
       </div>

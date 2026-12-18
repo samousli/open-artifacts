@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, type OrgDetail } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { ORG_ROLE_LABELS, label, pluralRu } from "../lib/labels";
+import { ORG_ROLE_LABELS, label } from "../lib/labels";
 import { PageContainer } from "../components/PageContainer";
 import { PageHeader } from "../components/ui/PageHeader";
 import { CodeBlock } from "../components/ui/CodeBlock";
@@ -45,25 +45,25 @@ export function HomePage() {
 
   return (
     <PageContainer>
-      <PageHeader title={`Здравствуйте, ${me.name}`} />
+      <PageHeader title={`Hello, ${me.name}`} />
 
       <p className="-mt-4 mb-10 max-w-2xl text-xl leading-snug text-fg md:text-2xl">
-        {me.orgs.length} {pluralRu(me.orgs.length, ["команда", "команды", "команд"])}
+        {me.orgs.length} {me.orgs.length === 1 ? "team" : "teams"}
         {totalArtifacts !== null && (
           <>
-            , {totalArtifacts} {pluralRu(totalArtifacts, ["артефакт", "артефакта", "артефактов"])}
+            , {totalArtifacts} {totalArtifacts === 1 ? "artifact" : "artifacts"}
           </>
         )}
         .{" "}
         {me.pendingInviteCount > 0 && (
           <Link to="/invites" className="font-semibold text-accent underline decoration-2 underline-offset-4 hover:no-underline">
-            {me.pendingInviteCount} {pluralRu(me.pendingInviteCount, ["приглашение ждёт", "приглашения ждут", "приглашений ждут"])} ответа
+            {me.pendingInviteCount} {me.pendingInviteCount === 1 ? "invitation is" : "invitations are"} awaiting your reply
           </Link>
         )}
       </p>
 
       <section className="mb-12">
-        <h2 className="mb-3 text-lg font-semibold tracking-tight text-fg">Ваши команды</h2>
+        <h2 className="mb-3 text-lg font-semibold tracking-tight text-fg">Your teams</h2>
         {!teams ? (
           <Spinner />
         ) : (
@@ -78,10 +78,10 @@ export function HomePage() {
                 <div className="flex items-center gap-5 text-[0.9375rem] text-muted">
                   <span>{label(ORG_ROLE_LABELS, team.role ?? "")}</span>
                   <span className="tabular-nums">
-                    {team.artifactCount} {pluralRu(team.artifactCount, ["артефакт", "артефакта", "артефактов"])}
+                    {team.artifactCount} {team.artifactCount === 1 ? "artifact" : "artifacts"}
                   </span>
                   <span className="tabular-nums">
-                    {team.memberCount} {pluralRu(team.memberCount, ["участник", "участника", "участников"])}
+                    {team.memberCount} {team.memberCount === 1 ? "member" : "members"}
                   </span>
                 </div>
               </Link>
@@ -91,20 +91,20 @@ export function HomePage() {
       </section>
 
       <section className="rounded-card bg-field p-6 text-field-fg md:p-8">
-        <h2 className="text-2xl font-bold tracking-tight md:text-3xl">Подключите агента за две команды</h2>
-        <p className="mt-2 max-w-prose text-[0.9375rem] opacity-80">Полная инструкция со всеми способами авторизации и MCP на отдельной странице.</p>
+        <h2 className="text-2xl font-bold tracking-tight md:text-3xl">Connect an agent in two commands</h2>
+        <p className="mt-2 max-w-prose text-[0.9375rem] opacity-80">The full guide, covering every auth method and MCP, is on its own page.</p>
         <div className="mt-6 grid gap-6 md:grid-cols-2">
           <div>
-            <strong className="text-[0.9375rem]">Установите скилл в проект агента</strong>
+            <strong className="text-[0.9375rem]">Install the skill in your agent project</strong>
             <CodeBlock text="npx skills add emaxe/open-artifacts" />
           </div>
           <div>
-            <strong className="text-[0.9375rem]">Авторизуйте агента</strong>
+            <strong className="text-[0.9375rem]">Authorize the agent</strong>
             <CodeBlock text={`oa login --server ${origin}`} />
           </div>
         </div>
         <Link to="/help/agents" className="mt-6 inline-block text-[0.9375rem] font-semibold underline decoration-2 underline-offset-4 hover:no-underline">
-          Подробная инструкция →
+          Full guide →
         </Link>
       </section>
     </PageContainer>

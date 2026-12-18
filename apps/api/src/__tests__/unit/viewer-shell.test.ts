@@ -329,12 +329,6 @@ describe("renderViewerShell — viewer appearance picker", () => {
     expect(html).not.toContain('data-key="width"');
   });
 
-  it("is localized", () => {
-    const ru = renderViewerShell(anonVm({ restyle }), NONCE, "ru");
-    expect(ru).toContain("Оформление");
-    expect(ru).toContain("Резиновая");
-  });
-
   it("the boot script applies a viewer-forced colour scheme to the shell before first paint", () => {
     expect(renderViewerShell(anonVm(), NONCE)).toContain("oa.viewer.style");
   });

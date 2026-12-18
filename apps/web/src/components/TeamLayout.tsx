@@ -34,7 +34,7 @@ export function TeamLayout() {
   }, [orgId]);
 
   if (!me || !orgId) return null;
-  if (forbidden) return <div className="p-6 text-sm text-muted">У вас нет доступа к этой команде</div>;
+  if (forbidden) return <div className="p-6 text-sm text-muted">You do not have access to this team</div>;
   if (!team) return <Spinner />;
 
   return (
@@ -46,9 +46,9 @@ export function TeamLayout() {
         <Tabs
           className="mb-6"
           items={[
-            { to: `/t/${orgId}/artifacts`, label: "Артефакты" },
-            { to: `/t/${orgId}/agents`, label: "Агенты" },
-            { to: `/t/${orgId}/settings`, label: "Настройки команды" },
+            { to: `/t/${orgId}/artifacts`, label: "Artifacts" },
+            { to: `/t/${orgId}/agents`, label: "Agents" },
+            { to: `/t/${orgId}/settings`, label: "Team settings" },
           ]}
         />
         <Outlet />

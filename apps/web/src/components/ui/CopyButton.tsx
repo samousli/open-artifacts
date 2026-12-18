@@ -11,7 +11,7 @@ export interface CopyButtonProps {
 }
 
 /** Replaces the copy-to-clipboard + `copiedId`/setTimeout pattern that used to be re-implemented on every page that shows a link or token. */
-export function CopyButton({ value, label = "Копировать", copiedLabel = "Скопировано", className }: CopyButtonProps) {
+export function CopyButton({ value, label = "Copy", copiedLabel = "Copied", className }: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
 
   async function handleCopy() {

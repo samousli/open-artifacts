@@ -113,16 +113,16 @@ describe("sharing", () => {
     const { orgId, sessionCookie } = await registerAndLogin(app);
     const artifactId = await createArtifact(app, orgId, sessionCookie);
 
-    const labeledRes = await createShareViaApi(app, artifactId, sessionCookie, { mode: "public", label: "для инвесторов" });
+    const labeledRes = await createShareViaApi(app, artifactId, sessionCookie, { mode: "public", label: "for investors" });
     expect(labeledRes.status).toBe(201);
-    expect(((await labeledRes.json()) as { label: string | null }).label).toBe("для инвесторов");
+    expect(((await labeledRes.json()) as { label: string | null }).label).toBe("for investors");
 
     const unlabeledRes = await createShareViaApi(app, artifactId, sessionCookie, { mode: "team" });
     expect(((await unlabeledRes.json()) as { label: string | null }).label).toBeNull();
 
     const sharesListRes = await app.request(`/api/v1/artifacts/${artifactId}/shares`, { headers: authedHeaders(sessionCookie) });
     const { shares } = (await sharesListRes.json()) as { shares: { label: string | null; mode: string }[] };
-    expect(shares.find((s) => s.mode === "public")!.label).toBe("для инвесторов");
+    expect(shares.find((s) => s.mode === "public")!.label).toBe("for investors");
     expect(shares.find((s) => s.mode === "team")!.label).toBeNull();
   });
 

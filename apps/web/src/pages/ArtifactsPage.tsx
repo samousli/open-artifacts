@@ -51,10 +51,10 @@ export function ArtifactsPage() {
   return (
     <>
       <PageHeader
-        title="Артефакты"
+        title="Artifacts"
         action={
           <Button variant={showCreate ? "secondary" : "primary"} onClick={() => setShowCreate((v) => !v)}>
-            {showCreate ? "Отмена" : "Новый артефакт"}
+            {showCreate ? "Cancel" : "New artifact"}
           </Button>
         }
       />
@@ -74,16 +74,16 @@ export function ArtifactsPage() {
       {loaded && artifacts.length === 0 && !showCreate ? (
         <EmptyState
           icon={<MailIcon size={28} />}
-          title="Здесь пока пусто"
-          description="Создайте первый артефакт вручную, подключите агента, который будет публиковать их за вас, или пригласите коллегу в команду."
+          title="Nothing here yet"
+          description="Create your first artifact manually, connect an agent to publish them for you, or invite a teammate."
           action={
             <div className="flex flex-wrap justify-center gap-2">
-              <Button onClick={() => setShowCreate(true)}>Новый артефакт</Button>
+              <Button onClick={() => setShowCreate(true)}>New artifact</Button>
               <Link to="/help/agents">
-                <Button variant="secondary">Подключить агента</Button>
+                <Button variant="secondary">Connect an agent</Button>
               </Link>
               <Link to={`/t/${orgId}/settings`}>
-                <Button variant="secondary">Пригласить коллегу</Button>
+                <Button variant="secondary">Invite a teammate</Button>
               </Link>
             </div>
           }
@@ -92,7 +92,7 @@ export function ArtifactsPage() {
         <>
           {artifacts.length > 0 && (
             <div className="mb-4 flex flex-wrap items-center gap-3">
-              <SearchInput value={query} onChange={setQuery} placeholder="Поиск по названию" className="w-full sm:w-72" />
+              <SearchInput value={query} onChange={setQuery} placeholder="Search by title" className="w-full sm:w-72" />
               <div className="flex gap-1 overflow-x-auto">
                 {KINDS.map((k) => (
                   <button
@@ -104,7 +104,7 @@ export function ArtifactsPage() {
                       kindFilter === k ? "bg-accent text-accent-fg" : "bg-panel-muted text-fg hover:bg-accent-soft"
                     }`}
                   >
-                    {k === "all" ? "Все" : KIND_LABELS[k]}
+                    {k === "all" ? "All" : KIND_LABELS[k]}
                   </button>
                 ))}
               </div>
@@ -112,7 +112,7 @@ export function ArtifactsPage() {
           )}
 
           {visible.length === 0 && artifacts.length > 0 ? (
-            <p className="py-10 text-center text-[0.9375rem] text-muted">Ничего не найдено. Измените запрос или фильтр.</p>
+            <p className="py-10 text-center text-[0.9375rem] text-muted">Nothing found. Change your search or filter.</p>
           ) : (
             <ul className="flex flex-col gap-1">
               {visible.map((a) => (
@@ -128,10 +128,10 @@ export function ArtifactsPage() {
                     <span>
                       <Badge>{KIND_LABELS[a.kind]}</Badge>
                     </span>
-                    <span className="text-[0.9375rem] text-fg">{a.visibility === "org" ? "Команда" : "Приватный"}</span>
+                    <span className="text-[0.9375rem] text-fg">{a.visibility === "org" ? "Team" : "Private"}</span>
                     <span className="text-[0.9375rem] text-muted md:text-right">
                       {formatDateTime(a.updatedAt)}
-                      {a.expiresAt && <span className="block text-[0.8125rem]">Истекает {formatExpiry(a.expiresAt)}</span>}
+                      {a.expiresAt && <span className="block text-[0.8125rem]">Expires {formatExpiry(a.expiresAt)}</span>}
                     </span>
                   </Link>
                 </li>
@@ -173,17 +173,17 @@ function CreateArtifactForm({
       await api.post(`/artifacts?orgId=${orgId}`, { title, kind, content, visibility: "org", lifetime, theme, width: width || null, font: font || null, lockAppearance: !allowViewerStyle });
       onCreated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Ошибка");
+      setError(err instanceof Error ? err.message : "Error");
     }
   }
 
   return (
     <Card className="mb-6">
       <form onSubmit={onSubmit} className="flex flex-col gap-3">
-        <Field label="Название" required>
+        <Field label="Title" required>
           <Input value={title} onChange={(e) => setTitle(e.target.value)} required />
         </Field>
-        <Field label="Тип">
+        <Field label="Type">
           <Select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
             <option value="html">HTML</option>
             <option value="markdown">Markdown</option>
@@ -192,20 +192,20 @@ function CreateArtifactForm({
             <option value="spec">Spec (YAML)</option>
           </Select>
         </Field>
-        <Field label="Содержимое" required>
+        <Field label="Content" required>
           <Textarea rows={8} value={content} onChange={(e) => setContent(e.target.value)} required />
         </Field>
-        <Field label="Срок жизни" hint="После истечения содержимое удаляется безвозвратно.">
+        <Field label="Lifetime" hint="Once expired, the content is permanently deleted.">
           <LifetimeSelect value={lifetime} maxMinutes={maxLifetimeMinutes} onChange={setLifetime} />
         </Field>
         <div className="flex flex-col gap-1.5">
-          <p className="text-[0.9375rem] font-medium text-fg">Тема оформления</p>
-          <ThemePicker value={theme} onChange={setTheme} inheritLabel={`Сейчас: ${themeName(inheritedTheme)}`} />
-          <p className="text-sm text-muted">Применяется к Markdown, Mermaid, SVG и страницам из конструктора. В своём HTML — только к тому, что использует переменные темы.</p>
+          <p className="text-[0.9375rem] font-medium text-fg">Theme</p>
+          <ThemePicker value={theme} onChange={setTheme} inheritLabel={`Currently: ${themeName(inheritedTheme)}`} />
+          <p className="text-sm text-muted">Applies to Markdown, Mermaid, SVG and builder pages. In custom HTML, only to elements that use theme variables.</p>
         </div>
-        <Field label="Шрифт" hint="По умолчанию берётся шрифт выбранной темы.">
+        <Field label="Font" hint="Defaults to the selected theme's font.">
           <Select value={font} onChange={(e) => setFont(e.target.value)}>
-            <option value="">Из темы</option>
+            <option value="">From theme</option>
             {ARTIFACT_FONTS.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.name}
@@ -213,7 +213,7 @@ function CreateArtifactForm({
             ))}
           </Select>
         </Field>
-        <Field label="Ширина содержимого" hint="Для широких и резиновых страниц длина строки текста ограничена, таблицы и графики занимают всю ширину.">
+        <Field label="Content width" hint="On wide and fluid pages, text line length is capped; tables and charts use the full width.">
           <Select value={width} onChange={(e) => setWidth(e.target.value)}>
             {Object.entries(ARTIFACT_WIDTH_LABELS).map(([value, text]) => (
               <option key={value} value={value}>
@@ -225,13 +225,13 @@ function CreateArtifactForm({
         <label className="flex items-start gap-2 text-[0.9375rem] text-fg">
           <input type="checkbox" className="mt-1" checked={allowViewerStyle} onChange={(e) => setAllowViewerStyle(e.target.checked)} />
           <span>
-            Зрители ссылки могут менять оформление
-            <span className="block text-sm text-muted">Тему, режим (светлый/тёмный) и ширину — только для себя, в своём браузере. Снимите галочку, если нужен единый вид.</span>
+            Viewers of the link can change the appearance
+            <span className="block text-sm text-muted">Theme, mode (light/dark) and width, for themselves only, in their own browser. Uncheck for a single consistent look.</span>
           </span>
         </label>
         {error && <p className="text-sm text-danger">{error}</p>}
         <Button type="submit" className="self-start">
-          Создать
+          Create
         </Button>
       </form>
     </Card>

@@ -7,7 +7,7 @@ import { ThemeSwitch } from "./ui/ThemeSwitch";
 import { cn } from "../lib/cn";
 import { HomeIcon, LogOutIcon, MailIcon, SettingsIcon, ShieldIcon, UsersIcon } from "./ui/icons";
 
-const THEME_LABELS = { light: "Светлая", system: "Системная", dark: "Тёмная" };
+const THEME_LABELS = { light: "Light", system: "System", dark: "Dark" };
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
@@ -29,14 +29,14 @@ export function GlobalSidebar({ onNavigate }: { onNavigate?: () => void } = {}) 
 
       <nav className="mt-6 flex flex-1 flex-col gap-0.5" onClick={onNavigate}>
         <NavLink to="/home" className={navLinkClass}>
-          <HomeIcon size={16} /> Главная
+          <HomeIcon size={16} /> Home
         </NavLink>
         <NavLink to="/teams" className={navLinkClass}>
-          <UsersIcon size={16} /> Команды
+          <UsersIcon size={16} /> Teams
         </NavLink>
         <NavLink to="/invites" className={navLinkClass}>
           <MailIcon size={16} />
-          Приглашения
+          Invitations
           {me.pendingInviteCount > 0 && (
             <Badge variant="accent" className="ml-auto">
               {me.pendingInviteCount}
@@ -45,11 +45,11 @@ export function GlobalSidebar({ onNavigate }: { onNavigate?: () => void } = {}) 
         </NavLink>
         {me.isSuperadmin && (
           <NavLink to="/admin" className={navLinkClass}>
-            <ShieldIcon size={16} /> Админка
+            <ShieldIcon size={16} /> Admin
           </NavLink>
         )}
         <NavLink to="/settings" className={navLinkClass}>
-          <SettingsIcon size={16} /> Настройки
+          <SettingsIcon size={16} /> Settings
         </NavLink>
       </nav>
 
@@ -63,7 +63,7 @@ export function GlobalSidebar({ onNavigate }: { onNavigate?: () => void } = {}) 
           onClick={() => logout()}
           className="flex items-center justify-center gap-2 rounded-control bg-panel-muted px-3 py-2 text-[0.9375rem] font-medium text-fg transition-colors duration-150 hover:bg-accent-soft"
         >
-          <LogOutIcon size={15} /> Выйти
+          <LogOutIcon size={15} /> Sign out
         </button>
       </div>
     </div>

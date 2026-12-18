@@ -1,7 +1,7 @@
 import { ARTIFACT_WIDTHS, listArtifactThemes, type ArtifactKind, type ShareMode } from "@open-artifacts/shared";
 import { escapeHtml, truncate } from "../services/html.js";
 import { VIEWER_CSS } from "./viewer-styles.js";
-import { VIEWER_STRINGS, type ViewerLang, type ViewerStrings } from "./viewer-i18n.js";
+import { VIEWER_STRINGS, type ViewerStrings } from "./viewer-i18n.js";
 
 /**
  * `manager` = full write access (`resolveOrgArtifactAccess.write`): the artifact's owner, an
@@ -455,8 +455,8 @@ function panelScript(m: ViewerStrings["script"]): string {
 })();`;
 }
 
-function documentShell(opts: { title: string; nonce: string; lang: ViewerLang; bodyClass?: string; headExtra?: string; body: string }): string {
-  return `<!doctype html><html lang="${VIEWER_STRINGS[opts.lang].htmlLang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>${opts.title}</title><style nonce="${opts.nonce}">${VIEWER_CSS}</style><script nonce="${opts.nonce}">${HEAD_BOOT_SCRIPT}</script>${opts.headExtra ?? ""}</head><body${opts.bodyClass ? ` class="${opts.bodyClass}"` : ""}>${opts.body}</body></html>`;
+function documentShell(opts: { title: string; nonce: string; bodyClass?: string; headExtra?: string; body: string }): string {
+  return `<!doctype html><html lang="${VIEWER_STRINGS.htmlLang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>${opts.title}</title><style nonce="${opts.nonce}">${VIEWER_CSS}</style><script nonce="${opts.nonce}">${HEAD_BOOT_SCRIPT}</script>${opts.headExtra ?? ""}</head><body${opts.bodyClass ? ` class="${opts.bodyClass}"` : ""}>${opts.body}</body></html>`;
 }
 
 const FRAME_SANDBOX = "allow-scripts allow-forms allow-popups allow-modals allow-downloads";
@@ -577,8 +577,8 @@ function renderSecondaryActions(actions: SecondaryAction[], str: ViewerStrings):
   return `<details class="oa-pop oa-more"><summary class="oa-btn oa-icon-btn" aria-label="${str.moreActions}" title="${str.moreActions}">${icon("dots")}</summary><div class="oa-pop-menu oa-more-menu">${items}</div></details>`;
 }
 
-export function renderViewerShell(vm: ViewerShellModel, nonce: string, lang: ViewerLang = "en"): string {
-  const str = VIEWER_STRINGS[lang];
+export function renderViewerShell(vm: ViewerShellModel, nonce: string): string {
+  const str = VIEWER_STRINGS;
   const kindLabel = KIND_LABELS[vm.kind];
   const escapedTitle = escapeHtml(vm.title);
 
@@ -640,11 +640,11 @@ ${details}
 ${renderFrame(vm, str)}
 <script nonce="${nonce}">${panelScript(str.script)}</script>`;
 
-  return documentShell({ title: escapedTitle, nonce, lang, bodyClass: "oa-viewer", body });
+  return documentShell({ title: escapedTitle, nonce, bodyClass: "oa-viewer", body });
 }
 
-export function renderPasswordFormPage(nonce: string, lang: ViewerLang = "en"): string {
-  const str = VIEWER_STRINGS[lang];
+export function renderPasswordFormPage(nonce: string): string {
+  const str = VIEWER_STRINGS;
   const script = `document.getElementById('f').addEventListener('submit', function (e) {
   e.preventDefault();
   var password = document.getElementById('pw').value;
@@ -664,19 +664,19 @@ export function renderPasswordFormPage(nonce: string, lang: ViewerLang = "en"): 
 <p class="oa-error" id="err">${str.incorrectPassword}</p>
 </form>
 </div></div>`;
-  return documentShell({ title: str.passwordRequired, nonce, lang, headExtra: `<script nonce="${nonce}">${script}</script>`, body });
+  return documentShell({ title: str.passwordRequired, nonce, headExtra: `<script nonce="${nonce}">${script}</script>`, body });
 }
 
-export function renderRestrictedPage(loginHref: string, nonce: string, lang: ViewerLang = "en"): string {
-  const str = VIEWER_STRINGS[lang];
+export function renderRestrictedPage(loginHref: string, nonce: string): string {
+  const str = VIEWER_STRINGS;
   const body = `<div class="oa-page"><div class="oa-card">
 <h1>${str.membersOnly}</h1>
 <p>${str.restrictedBody(escapeHtml(loginHref))}</p>
 </div></div>`;
-  return documentShell({ title: str.restricted, nonce, lang, body });
+  return documentShell({ title: str.restricted, nonce, body });
 }
 
-export function renderErrorPage(message: string, nonce: string, lang: ViewerLang = "en"): string {
+export function renderErrorPage(message: string, nonce: string): string {
   const body = `<div class="oa-page"><div class="oa-card"><p>${escapeHtml(message)}</p></div></div>`;
-  return documentShell({ title: VIEWER_STRINGS[lang].unavailable, nonce, lang, body });
+  return documentShell({ title: VIEWER_STRINGS.unavailable, nonce, body });
 }

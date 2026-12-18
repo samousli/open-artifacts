@@ -6,7 +6,7 @@ import { sanitizeNextPath, isServerRenderedPath } from "../../lib/next-path";
 import { Button } from "../../components/ui/Button";
 import { Input, PasswordInput } from "../../components/ui/Input";
 import { Field } from "../../components/ui/Field";
-import { useAuthCopy } from "./AuthI18n";
+import { AUTH_COPY as t } from "./authCopy";
 import { useInstanceConfig } from "./useInstanceConfig";
 import { authErrorMessage } from "./authErrors";
 
@@ -24,7 +24,6 @@ export type AuthTab = "login" | "register";
  * scrolls to it from elsewhere on the page.
  */
 export function AuthForm() {
-  const { t } = useAuthCopy();
   const { refresh } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();

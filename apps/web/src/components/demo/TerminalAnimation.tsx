@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { TerminalIcon } from "../ui/icons";
 import { useReducedMotion } from "../../lib/useReducedMotion";
 import { useInViewOnce } from "../../lib/useInViewOnce";
-import { useAuthCopy } from "../../pages/auth/AuthI18n";
+import { AUTH_COPY as t } from "../../pages/auth/authCopy";
 
 // The real `oa` CLI transcript — deliberately left in English everywhere (this is what actually
 // prints in a terminal on any install; translating it would show something a viewer would never
@@ -26,7 +26,6 @@ const LINES: { prompt?: string; text: string; className?: string }[] = [
 const FULL_TRANSCRIPT = LINES.map((l) => (l.prompt ? `${l.prompt} ${l.text}` : l.text)).join("\n");
 
 export function TerminalAnimation() {
-  const { t } = useAuthCopy();
   const reducedMotion = useReducedMotion();
   const [containerRef, inView] = useInViewOnce<HTMLDivElement>();
   const [visibleChars, setVisibleChars] = useState(reducedMotion ? Infinity : 0);

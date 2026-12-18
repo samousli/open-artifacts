@@ -60,17 +60,17 @@ export function PersonalKeysPage() {
 
   return (
     <PageContainer>
-      <PageHeader title="Личные API-ключи" />
+      <PageHeader title="Personal API keys" />
       <p className="mb-4 max-w-2xl text-sm text-muted">
-        Личный ключ привязан к вам, а не к одной команде — он действует во всех командах, где вы состоите, с вашей текущей ролью в
-        каждой из них. Административные функции (управление командами, участниками, настройками инстанса) ему недоступны. Используйте
-        его для CLI (<code>oa login</code>) или MCP-подключения агента от своего имени.
+        A personal key is tied to you, not to a single team. It works in every team you belong to, with your current role in
+        each. It cannot use admin functions (managing teams, members, or instance settings). Use
+        it for the CLI (<code>oa login</code>) or to connect an agent over MCP on your behalf.
       </p>
 
       <Card className="mb-4 max-w-2xl">
         <form onSubmit={issueKey} className="flex flex-col gap-3">
           <div className="flex flex-wrap items-start gap-3">
-            <Field label="Название" className="min-w-56 flex-1" hint="например, MacBook CLI">
+            <Field label="Name" className="min-w-56 flex-1" hint="e.g. MacBook CLI">
               <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="MacBook CLI" />
             </Field>
             <Field label="TTL" className="w-32">
@@ -86,39 +86,39 @@ export function PersonalKeysPage() {
             ))}
           </div>
           <Button type="submit" className="self-start" disabled={scopes.length === 0}>
-            Выпустить ключ
+            Create key
           </Button>
         </form>
       </Card>
 
       {issuedToken && (
         <Card className="mb-4 max-w-2xl border-accent">
-          <p className="mb-2 text-sm font-medium text-fg">Новый API-ключ (показывается один раз):</p>
+          <p className="mb-2 text-sm font-medium text-fg">New API key (shown once):</p>
           <div className="mb-2 flex items-start gap-2">
             <pre className="flex-1 overflow-x-auto whitespace-pre-wrap break-all rounded-control bg-panel-muted p-2.5 text-xs">{issuedToken}</pre>
             <CopyButton value={issuedToken} />
           </div>
           <p className="mb-2 text-xs text-muted">
-            Сохраните его в <code>oa login</code> или как <code>OA_TOKEN</code> — повторно он не показывается.
+            Save it with <code>oa login</code> or as <code>OA_TOKEN</code>. It will not be shown again.
           </p>
           <Button variant="secondary" size="sm" onClick={() => setIssuedToken(null)}>
-            Скрыть
+            Hide
           </Button>
         </Card>
       )}
 
       {keys.length === 0 ? (
-        <EmptyState icon={<ShieldIcon size={28} />} title="Личных ключей пока нет" description="Выпустите ключ выше, чтобы подключить CLI или MCP от своего имени." />
+        <EmptyState icon={<ShieldIcon size={28} />} title="No personal keys yet" description="Create a key above to connect the CLI or MCP on your behalf." />
       ) : (
         <Card className="max-w-2xl">
           <Table>
             <THead>
               <TR>
-                <TH>Название</TH>
-                <TH>Префикс</TH>
+                <TH>Name</TH>
+                <TH>Prefix</TH>
                 <TH>Scopes</TH>
-                <TH>Истекает</TH>
-                <TH>Последнее использование</TH>
+                <TH>Expires</TH>
+                <TH>Last used</TH>
                 <TH />
               </TR>
             </THead>
@@ -134,11 +134,11 @@ export function PersonalKeysPage() {
                       ))}
                     </div>
                   </TD>
-                  <TD className="text-muted">{k.expiresAt ? formatDate(k.expiresAt) : "никогда"}</TD>
-                  <TD className="text-muted">{k.lastUsedAt ? formatDateTime(k.lastUsedAt) : "ещё не использовался"}</TD>
+                  <TD className="text-muted">{k.expiresAt ? formatDate(k.expiresAt) : "never"}</TD>
+                  <TD className="text-muted">{k.lastUsedAt ? formatDateTime(k.lastUsedAt) : "not used yet"}</TD>
                   <TD className="text-right">
                     <Button variant="ghost" size="sm" onClick={() => revoke(k.id)}>
-                      Отозвать
+                      Revoke
                     </Button>
                   </TD>
                 </TR>

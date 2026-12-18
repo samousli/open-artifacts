@@ -1,6 +1,5 @@
 import { Avatar } from "./ui/Avatar";
 import { Badge } from "./ui/Badge";
-import { pluralRu } from "../lib/labels";
 
 export interface OrgOwnerRef {
   name: string;
@@ -25,7 +24,7 @@ export interface OrgIdentityProps {
   secondary?: OrgIdentitySecondary;
 }
 
-/** "Имя · email", falling back to whichever half is present. */
+/** "Name · email", falling back to whichever half is present. */
 function formatOwnerLine(owner: OrgOwnerRef): string {
   if (owner.name && owner.email) return `${owner.name} · ${owner.email}`;
   return owner.name || owner.email;
@@ -34,8 +33,8 @@ function formatOwnerLine(owner: OrgOwnerRef): string {
 /**
  * The single place a team/org is rendered anywhere in the app. With every user now owning an
  * auto-provisioned "main" workspace, two orgs can trivially share a display name (two people
- * named "Иван", two teams called "Маркетинг") — this component is how they stay distinguishable:
- * a color keyed to the org's *id* (never its name, see lib/monogram.ts), a "Основное" badge for
+ * named "Ivan", two teams called "Marketing") — this component is how they stay distinguishable:
+ * a color keyed to the org's *id* (never its name, see lib/monogram.ts), a "Main" badge for
  * personal workspaces, and a secondary line (owner name + email, then slug, then a short id) that
  * a plain name never provides.
  */
@@ -44,7 +43,7 @@ export function OrgIdentity({ org, size = "md", secondary }: OrgIdentityProps) {
   let secondaryText: string | null = null;
   if (resolvedSecondary === "owner" && org.owner) secondaryText = formatOwnerLine(org.owner);
   else if (resolvedSecondary === "members" && org.memberCount !== undefined) {
-    secondaryText = `${org.memberCount} ${pluralRu(org.memberCount, ["участник", "участника", "участников"])}`;
+    secondaryText = `${org.memberCount} ${org.memberCount === 1 ? "member" : "members"}`;
   } else if (resolvedSecondary === "slug") secondaryText = org.slug;
   if (!secondaryText && resolvedSecondary !== "none") secondaryText = org.slug || org.id.slice(0, 8);
 
@@ -56,7 +55,7 @@ export function OrgIdentity({ org, size = "md", secondary }: OrgIdentityProps) {
           <span className={`truncate font-medium text-fg ${size === "sm" ? "text-sm" : "text-sm"}`}>{org.name}</span>
           {org.kind === "main" && (
             <Badge variant="accent" className="shrink-0">
-              Основное
+              Main
             </Badge>
           )}
         </div>

@@ -54,8 +54,8 @@ export function LifetimeSelect({
             {formatLifetime(m)}
           </option>
         ))}
-        <option value="custom">Другое…</option>
-        {maxMinutes === null && <option value="unlimited">Без ограничений</option>}
+        <option value="custom">Custom…</option>
+        {maxMinutes === null && <option value="unlimited">Unlimited</option>}
       </Select>
       {mode === "custom" && (
         <div className="flex items-center gap-1.5">
@@ -68,7 +68,7 @@ export function LifetimeSelect({
             onChange={(e) => handleCustomChange(e.target.value)}
             className="w-24"
           />
-          <span className="text-xs text-muted">минут</span>
+          <span className="text-xs text-muted">minutes</span>
         </div>
       )}
     </div>

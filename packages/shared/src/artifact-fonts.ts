@@ -21,7 +21,7 @@ export interface ArtifactFont {
 const SANS_FALLBACK = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
 export const ARTIFACT_FONTS: Record<ArtifactFontId, ArtifactFont> = {
-  system: { id: "system", name: "Системный", style: "sans", stack: SANS_FALLBACK },
+  system: { id: "system", name: "System", style: "sans", stack: SANS_FALLBACK },
   inter: {
     id: "inter", name: "Inter", style: "sans", stack: `"Inter", ${SANS_FALLBACK}`,
     fontsUrl: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap",

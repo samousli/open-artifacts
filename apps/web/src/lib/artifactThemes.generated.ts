@@ -15,7 +15,7 @@ export const ARTIFACT_THEMES: ArtifactThemeSummary[] = [
   {
     "id": "sand",
     "name": "Sand & Moss",
-    "description": "Тёплый песок и мох, плоские поверхности. Тема по умолчанию.",
+    "description": "Warm sand and moss, flat surfaces. The default theme.",
     "fontFamily": "\"Onest Variable\", \"Onest\", system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
     "light": {
       "bg": "#e6e0d2",
@@ -41,7 +41,7 @@ export const ARTIFACT_THEMES: ArtifactThemeSummary[] = [
   {
     "id": "graphite",
     "name": "Graphite",
-    "description": "Нейтральная серая палитра со стальным синим акцентом, мягкие углы.",
+    "description": "Neutral grey palette with a steel-blue accent and soft corners.",
     "fontFamily": "\"Inter\", system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
     "fontsUrl": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap",
     "light": {
@@ -68,7 +68,7 @@ export const ARTIFACT_THEMES: ArtifactThemeSummary[] = [
   {
     "id": "ocean",
     "name": "Ocean",
-    "description": "Холодные сине-бирюзовые тона, крупные скругления.",
+    "description": "Cool blue-teal tones with large rounded corners.",
     "fontFamily": "\"IBM Plex Sans\", system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
     "fontsUrl": "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap",
     "light": {
@@ -95,7 +95,7 @@ export const ARTIFACT_THEMES: ArtifactThemeSummary[] = [
   {
     "id": "editorial",
     "name": "Editorial",
-    "description": "Тёплая бумага, терракотовый акцент и шрифт с засечками для текста.",
+    "description": "Warm paper, a terracotta accent and a serif body font.",
     "fontFamily": "\"Source Serif 4\", Georgia, \"Times New Roman\", serif",
     "fontsUrl": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap",
     "light": {
@@ -122,7 +122,7 @@ export const ARTIFACT_THEMES: ArtifactThemeSummary[] = [
   {
     "id": "terminal",
     "name": "Terminal",
-    "description": "Моноширинный шрифт, острые углы, зелёный и янтарный акценты.",
+    "description": "Monospace type, sharp corners, green and amber accents.",
     "fontFamily": "\"JetBrains Mono\", ui-monospace, \"SF Mono\", Menlo, Consolas, monospace",
     "fontsUrl": "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap",
     "light": {
@@ -159,7 +159,7 @@ export interface ArtifactFontSummary {
 export const ARTIFACT_FONTS: ArtifactFontSummary[] = [
   {
     "id": "system",
-    "name": "Системный",
+    "name": "System",
     "style": "sans"
   },
   {

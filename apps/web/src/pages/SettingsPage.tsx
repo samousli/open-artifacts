@@ -40,7 +40,7 @@ export function SettingsPage() {
       setNewPassword("");
       setSuccess(true);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Ошибка");
+      setError(err instanceof ApiError ? err.message : "Error");
     } finally {
       setBusy(false);
     }
@@ -48,36 +48,36 @@ export function SettingsPage() {
 
   return (
     <PageContainer>
-      <PageHeader title="Настройки аккаунта" />
+      <PageHeader title="Account settings" />
       <Card className="max-w-xl">
         <form onSubmit={onSubmit} className="flex flex-col gap-3">
           <Field label="Email" required>
             <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </Field>
-          <Field label="Имя" required>
+          <Field label="Name" required>
             <Input type="text" value={name} onChange={(e) => setName(e.target.value)} required />
           </Field>
 
-          <Field label="Новый пароль" hint="Оставьте пустым, если не хотите менять">
+          <Field label="New password" hint="Leave blank to keep your current password">
             <PasswordInput value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
           </Field>
-          <Field label="Текущий пароль" hint="Обязательно для применения изменений" required>
+          <Field label="Current password" hint="Required to apply changes" required>
             <PasswordInput value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required />
           </Field>
 
           {error && <p className="text-sm text-danger">{error}</p>}
-          {success && <p className="text-sm text-success">Изменения сохранены!</p>}
+          {success && <p className="text-sm text-success">Changes saved!</p>}
 
           <Button type="submit" loading={busy} className="self-start">
-            Сохранить
+            Save
           </Button>
         </form>
       </Card>
 
       <Card className="mt-4 max-w-xl">
-        <CardHeader title="Личные API-ключи" description="Для CLI и MCP-подключений от вашего имени — действуют во всех ваших командах." />
+        <CardHeader title="Personal API keys" description="For CLI and MCP connections made on your behalf. They work in all your teams." />
         <Button variant="secondary" onClick={() => navigate("/settings/keys")}>
-          Управлять ключами
+          Manage keys
         </Button>
       </Card>
     </PageContainer>

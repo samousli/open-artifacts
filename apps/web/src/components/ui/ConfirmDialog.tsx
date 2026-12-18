@@ -20,8 +20,8 @@ export function ConfirmDialog({
   onConfirm,
   title,
   description,
-  confirmLabel = "Подтвердить",
-  cancelLabel = "Отмена",
+  confirmLabel = "Confirm",
+  cancelLabel = "Cancel",
   danger = true,
 }: ConfirmDialogProps) {
   const [busy, setBusy] = useState(false);

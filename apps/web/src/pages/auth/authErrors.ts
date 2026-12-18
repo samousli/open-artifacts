@@ -2,7 +2,7 @@ import type { AuthErrorCopy } from "./authCopy";
 
 /**
  * Maps the API's error codes (apps/api/src/routes/auth.ts) to a key in `AuthErrorCopy` — never the
- * server's own message text, since that's always English and this screen is bilingual.
+ * server's own message text, so the copy lives in one place.
  * `account_${status}` is built by the handler from two concrete statuses; both map here.
  */
 const CODE_TO_KEY: Record<string, keyof AuthErrorCopy> = {

@@ -83,21 +83,21 @@ export function TeamSwitcher() {
         {current ? (
           <OrgIdentity org={{ id: current.orgId, name: current.name, slug: current.slug, kind: current.kind }} size="sm" secondary="none" />
         ) : (
-          <span className="text-sm text-muted">Выберите команду</span>
+          <span className="text-sm text-muted">Select a team</span>
         )}
         <ChevronDownIcon size={14} className="shrink-0 text-muted" />
       </button>
 
       {open && (
         <div className="absolute left-0 right-0 top-full z-20 mt-1 max-h-96 overflow-y-auto rounded-control bg-panel shadow-lg p-2 shadow-lg">
-          <SearchInput value={search} onChange={setSearch} placeholder="Поиск команды…" debounceMs={200} className="mb-2" />
+          <SearchInput value={search} onChange={setSearch} placeholder="Search teams…" debounceMs={200} className="mb-2" />
 
-          <OrgGroup label="Основное" orgs={mainOrgs} onSelect={goTo} />
-          <OrgGroup label="Мои команды" orgs={teamOrgs} onSelect={goTo} />
-          {me.isSuperadmin && <OrgGroup label="Все команды инстанса" orgs={instanceOnly} onSelect={goTo} showSecondary />}
+          <OrgGroup label="Main" orgs={mainOrgs} onSelect={goTo} />
+          <OrgGroup label="My teams" orgs={teamOrgs} onSelect={goTo} />
+          {me.isSuperadmin && <OrgGroup label="All instance teams" orgs={instanceOnly} onSelect={goTo} showSecondary />}
 
           {mainOrgs.length === 0 && teamOrgs.length === 0 && instanceOnly.length === 0 && (
-            <p className="px-2 py-3 text-center text-xs text-muted">Ничего не найдено</p>
+            <p className="px-2 py-3 text-center text-xs text-muted">Nothing found</p>
           )}
 
           <Link
@@ -105,7 +105,7 @@ export function TeamSwitcher() {
             onClick={() => setOpen(false)}
             className="mt-1 flex items-center gap-1.5 rounded-control px-2 py-1.5 text-xs font-medium text-muted hover:bg-panel-muted hover:text-fg"
           >
-            <PlusIcon size={13} /> Создать команду
+            <PlusIcon size={13} /> Create team
           </Link>
         </div>
       )}

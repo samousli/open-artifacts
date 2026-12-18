@@ -34,7 +34,7 @@ export interface PasswordInputProps extends Omit<InputHTMLAttributes<HTMLInputEl
 
 /** A password field with an eye button that reveals the text. Type is controlled here, so it never takes a `type` prop. */
 export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
-  ({ className, showLabel = "Показать пароль", hideLabel = "Скрыть пароль", ...props }, ref) => {
+  ({ className, showLabel = "Show password", hideLabel = "Hide password", ...props }, ref) => {
     const [visible, setVisible] = useState(false);
     return (
       <div className="relative">

@@ -1,5 +1,5 @@
 import { TerminalAnimation } from "../../components/demo/TerminalAnimation";
-import { useAuthCopy } from "./AuthI18n";
+import { AUTH_COPY as t } from "./authCopy";
 
 /**
  * The sign-in screen's right-hand panel: a flat colour field with the product's sentence at display
@@ -9,7 +9,6 @@ import { useAuthCopy } from "./AuthI18n";
  * effect only; `prefers-reduced-motion` is honoured by TerminalAnimation and styles.css.
  */
 export function BrandPanel() {
-  const { t } = useAuthCopy();
 
   return (
     <div aria-hidden="true" className="hidden bg-field text-field-fg lg:flex lg:flex-col lg:justify-between lg:gap-10 lg:px-14 lg:py-12">

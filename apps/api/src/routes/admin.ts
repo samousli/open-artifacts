@@ -38,7 +38,7 @@ adminRoutes.get("/admin/stats", async (c) => {
   return c.json({
     artifacts: Number(artifactCount!.n),
     // "orgs" kept for backward compat with any existing consumer; teamOrgs/mainOrgs is what the
-    // new overview UI actually renders — a combined "Организации" count stopped meaning much once
+    // new overview UI actually renders — a combined "Organizations" count stopped meaning much once
     // every user got an auto-provisioned main workspace (see docs/superpowers/specs).
     orgs: Number(teamOrgCount!.n) + Number(mainOrgCount!.n),
     teamOrgs: Number(teamOrgCount!.n),

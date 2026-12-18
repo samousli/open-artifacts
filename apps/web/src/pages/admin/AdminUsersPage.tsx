@@ -52,26 +52,26 @@ export function AdminUsersPage() {
     if (!confirmStatus) return;
     try {
       await api.patch(`/admin/users/${confirmStatus.user.id}/status`, { status: confirmStatus.status });
-      toast.show("Статус обновлён", "success");
+      toast.show("Status updated", "success");
       await load();
     } catch (err) {
-      toast.show(err instanceof ApiError ? err.message : "Не удалось изменить статус", "error");
+      toast.show(err instanceof ApiError ? err.message : "Failed to change status", "error");
     }
   }
 
   const statusLabel = confirmStatus
     ? confirmStatus.status === "blocked"
-      ? "заблокировать"
+      ? "block"
       : confirmStatus.status === "deleted"
-        ? "удалить"
-        : "разблокировать"
+        ? "delete"
+        : "unblock"
     : "";
 
   return (
     <Card>
       <CardHeader
-        title={`Пользователи (${total})`}
-        action={<SearchInput value={search} onChange={(v) => { setPage(1); setSearch(v); }} placeholder="Email или имя…" className="w-64" />}
+        title={`Users (${total})`}
+        action={<SearchInput value={search} onChange={(v) => { setPage(1); setSearch(v); }} placeholder="Email or name…" className="w-64" />}
       />
       {loading ? (
         <TableSkeleton rows={8} cols={5} />
@@ -80,15 +80,15 @@ export function AdminUsersPage() {
           <Table>
             <THead>
               <TR>
-                <TH>Пользователь</TH>
-                <TH>Команды</TH>
-                <TH>Статус</TH>
-                <TH>Создан</TH>
+                <TH>User</TH>
+                <TH>Teams</TH>
+                <TH>Status</TH>
+                <TH>Created</TH>
                 <TH />
               </TR>
             </THead>
             <TBody>
-              {users.length === 0 && <TableEmptyRow colSpan={5}>Ничего не найдено</TableEmptyRow>}
+              {users.length === 0 && <TableEmptyRow colSpan={5}>Nothing found</TableEmptyRow>}
               {users.map((u) => (
                 <TR key={u.id}>
                   <TD>
@@ -97,7 +97,7 @@ export function AdminUsersPage() {
                       <div>
                         <div className="flex items-center gap-1.5 font-medium text-fg">
                           {u.name}
-                          {u.isSuperadmin && <Badge variant="accent">Суперадмин</Badge>}
+                          {u.isSuperadmin && <Badge variant="accent">Superadmin</Badge>}
                         </div>
                         <div className="text-xs text-muted">{u.email}</div>
                       </div>
@@ -121,11 +121,11 @@ export function AdminUsersPage() {
                     {!u.isSuperadmin && (
                       <DropdownMenu
                         items={[
-                          { label: "Добавить в команду", onSelect: () => setAddToTeamUser(u) },
+                          { label: "Add to team", onSelect: () => setAddToTeamUser(u) },
                           u.status === "active"
-                            ? { label: "Заблокировать", onSelect: () => setConfirmStatus({ user: u, status: "blocked" }) }
-                            : { label: "Разблокировать", onSelect: () => setConfirmStatus({ user: u, status: "active" }) },
-                          { label: "Удалить", danger: true, disabled: u.status === "deleted", onSelect: () => setConfirmStatus({ user: u, status: "deleted" }) },
+                            ? { label: "Block", onSelect: () => setConfirmStatus({ user: u, status: "blocked" }) }
+                            : { label: "Unblock", onSelect: () => setConfirmStatus({ user: u, status: "active" }) },
+                          { label: "Delete", danger: true, disabled: u.status === "deleted", onSelect: () => setConfirmStatus({ user: u, status: "deleted" }) },
                         ]}
                       />
                     )}
@@ -142,9 +142,9 @@ export function AdminUsersPage() {
         open={!!confirmStatus}
         onClose={() => setConfirmStatus(null)}
         onConfirm={applyStatus}
-        title={`Действительно ${statusLabel}?`}
+        title={`Really ${statusLabel}?`}
         description={confirmStatus ? `${confirmStatus.user.name} (${confirmStatus.user.email})` : undefined}
-        confirmLabel="Подтвердить"
+        confirmLabel="Confirm"
       />
 
       {addToTeamUser && (
@@ -180,20 +180,20 @@ function AddToTeamDialog({ user, onClose, onDone }: { user: AdminUserListItem; o
     setBusy(true);
     try {
       await api.post(`/orgs/${orgId}/members`, { userId: user.id, role });
-      toast.show("Пользователь добавлен в команду", "success");
+      toast.show("User added to team", "success");
       onDone();
     } catch (err) {
-      toast.show(err instanceof ApiError ? err.message : "Не удалось добавить пользователя", "error");
+      toast.show(err instanceof ApiError ? err.message : "Failed to add user", "error");
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Dialog open onClose={onClose} title={`Добавить ${user.name} в команду`}>
+    <Dialog open onClose={onClose} title={`Add ${user.name} to a team`}>
       <div className="flex flex-col gap-3">
-        <Field label="Команда">
-          <SearchInput value={search} onChange={setSearch} placeholder="Поиск команды…" debounceMs={200} />
+        <Field label="Team">
+          <SearchInput value={search} onChange={setSearch} placeholder="Search teams…" debounceMs={200} />
         </Field>
         <div className="max-h-48 overflow-y-auto rounded-control border border-border">
           {results.map((o) => (
@@ -206,9 +206,9 @@ function AddToTeamDialog({ user, onClose, onDone }: { user: AdminUserListItem; o
               {o.name} <span className="text-xs text-muted">· {o.slug}</span>
             </button>
           ))}
-          {results.length === 0 && <p className="px-3 py-4 text-center text-xs text-muted">Ничего не найдено</p>}
+          {results.length === 0 && <p className="px-3 py-4 text-center text-xs text-muted">Nothing found</p>}
         </div>
-        <Field label="Роль">
+        <Field label="Role">
           <Select value={role} onChange={(e) => setRole(e.target.value)}>
             {ROLE_OPTIONS.map((r) => (
               <option key={r} value={r}>
@@ -219,10 +219,10 @@ function AddToTeamDialog({ user, onClose, onDone }: { user: AdminUserListItem; o
         </Field>
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={onClose}>
-            Отмена
+            Cancel
           </Button>
           <Button onClick={handleAdd} loading={busy} disabled={!orgId}>
-            Добавить
+            Add
           </Button>
         </div>
       </div>

@@ -12,7 +12,7 @@ export interface SearchInputProps {
 }
 
 /** A search box that debounces before calling `onChange`, so callers can wire it straight to a server query. */
-export function SearchInput({ value, onChange, placeholder = "Поиск…", className, debounceMs = 300 }: SearchInputProps) {
+export function SearchInput({ value, onChange, placeholder = "Search…", className, debounceMs = 300 }: SearchInputProps) {
   const [draft, setDraft] = useState(value);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -47,7 +47,7 @@ export function SearchInput({ value, onChange, placeholder = "Поиск…", cl
         <button
           type="button"
           onClick={handleClear}
-          aria-label="Очистить"
+          aria-label="Clear"
           className="absolute right-2 top-1/2 -translate-y-1/2 text-muted hover:text-fg"
         >
           <XIcon size={14} />

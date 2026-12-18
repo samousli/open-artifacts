@@ -1,13 +1,9 @@
 import type { ShareMode } from "@open-artifacts/shared";
 
 /**
- * Interface strings of the public viewer shell. The viewer is opened by arbitrary recipients, so the
- * language follows the browser's `Accept-Language` (Russian when it asks for it first, English
- * otherwise); there is no setting to store it in. Everything here is static text: nothing
+ * Interface strings of the public viewer shell. Everything here is static text: nothing
  * server-, user- or artifact-supplied ever goes through this table.
  */
-export type ViewerLang = "en" | "ru";
-
 export interface ViewerStrings {
   htmlLang: string;
   versionsTitle: string;
@@ -81,7 +77,7 @@ export interface ViewerStrings {
   dateLocale: string;
 }
 
-const en: ViewerStrings = {
+export const VIEWER_STRINGS: ViewerStrings = {
   htmlLang: "en",
   versionsTitle: "Versions",
   versionWord: "Version",
@@ -155,96 +151,3 @@ const en: ViewerStrings = {
   noContent: "No content available.",
   dateLocale: "en-US",
 };
-
-const ru: ViewerStrings = {
-  htmlLang: "ru",
-  versionsTitle: "Версии",
-  versionWord: "Версия",
-  pinned: "закреплена",
-  current: "текущая",
-  versionsMore: "Показаны только последние версии.",
-  switchVersion: "Выбрать версию",
-  shareModes: { team: "Только команда", password: "С паролем", public: "Публичная" },
-  shareModeHints: {
-    team: "Участники команды, вошедшие в аккаунт",
-    password: "Любой, у кого есть ссылка и пароль",
-    public: "Любой, у кого есть ссылка",
-  },
-  disabledForTeam: "Отключено для этой команды",
-  visibilityPrefix: "Видимость: ",
-  visibilityTitle: "Кто может открыть ссылку",
-  whoCanOpen: "Кто может открыть ссылку",
-  newPassword: "Новый пароль",
-  setPassword: "Задать пароль",
-  copyLink: "Копировать ссылку",
-  moreActions: "Ещё",
-  downloadSource: "Скачать исходник",
-  openInWorkspace: "Открыть в кабинете",
-  showDetails: "Показать детали",
-  hideDetails: "Скрыть детали",
-  by: "Автор:",
-  view: (n) => {
-    const m10 = n % 10;
-    const m100 = n % 100;
-    const word = m10 === 1 && m100 !== 11 ? "просмотр" : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? "просмотра" : "просмотров";
-    return `${n} ${word}`;
-  },
-  neverExpires: "Без срока",
-  expires: "Истекает",
-  olderVersionNotice: "Вы смотрите старую версию. Посетители этой ссылки видят текущую.",
-  backToShared: "Вернуться к версии по ссылке",
-  homeAria: "Open Artifacts, главная",
-  frameTitle: "Содержимое артефакта",
-  passwordRequired: "Нужен пароль",
-  passwordIntro: "Этот артефакт защищён. Введите пароль, чтобы открыть его.",
-  passwordPlaceholder: "Пароль",
-  unlock: "Открыть",
-  incorrectPassword: "Неверный пароль.",
-  membersOnly: "Только для участников",
-  restricted: "Доступ ограничен",
-  restrictedBody: (href) =>
-    `Эта ссылка доступна только участникам команды. Попросите автора пригласить вас, <a href="${href}">войдите под другим аккаунтом</a> или перейдите в свой кабинет.`,
-  unavailable: "Недоступно",
-  script: {
-    showDetails: "Показать детали",
-    hideDetails: "Скрыть детали",
-    copied: "Скопировано",
-    linkCopied: "Ссылка скопирована",
-    saving: "Сохранение…",
-    visibilityUpdated: "Видимость обновлена",
-    visibilityChangedTo: "Видимость изменена: ",
-    couldNotChange: "Не удалось изменить видимость.",
-    passwordTooShort: "Пароль должен быть не короче 4 символов.",
-    styleChanged: "Оформление изменено",
-  },
-  style: {
-    title: "Оформление",
-    asAuthor: "Как задал автор",
-    theme: "Тема",
-    scheme: "Режим",
-    schemeSystem: "Как в системе",
-    schemeLight: "Светлый",
-    schemeDark: "Тёмный",
-    width: "Ширина",
-    widths: { narrow: "Узкая", normal: "Обычная", wide: "Широкая", full: "Резиновая" },
-    reset: "Сбросить к виду автора",
-    note: "Сохраняется только в этом браузере.",
-  },
-  notFound: "Такой ссылки не существует.",
-  noLongerAvailable: "Эта ссылка больше не доступна.",
-  noContent: "Нет содержимого.",
-  dateLocale: "ru-RU",
-};
-
-export const VIEWER_STRINGS: Record<ViewerLang, ViewerStrings> = { en, ru };
-
-/** `ru` when Russian is the browser's first-listed language that we support, otherwise `en`. */
-export function pickViewerLang(acceptLanguage: string | null | undefined): ViewerLang {
-  if (!acceptLanguage) return "en";
-  for (const part of acceptLanguage.split(",")) {
-    const tag = part.split(";")[0]?.trim().toLowerCase() ?? "";
-    if (tag.startsWith("ru")) return "ru";
-    if (tag.startsWith("en")) return "en";
-  }
-  return "en";
-}

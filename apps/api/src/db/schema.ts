@@ -272,7 +272,7 @@ export const shares = pgTable("shares", {
   token: text("token").notNull(),
   mode: shareModeEnum("mode").notNull().default("public"),
   // Optional, creator-facing only — never rendered on /s/:token itself. Lets someone tell apart
-  // several links on the same artifact ("для отдела продаж" vs. "для инвесторов") in the "Шаринг" table.
+  // several links on the same artifact ("for the sales team" vs. "for investors") in the "Sharing" table.
   label: text("label"),
   passwordHash: text("password_hash"),
   expiresAt: timestamp("expires_at", { withTimezone: true }),
@@ -281,7 +281,7 @@ export const shares = pgTable("shares", {
   viewCount: integer("view_count").notNull().default(0),
   // Views by a manager (owner/team admin/superadmin) browsing their own link — tracked separately
   // so it can't inflate `viewCount` (see the "Changed" note in CHANGELOG) but still isn't silently
-  // dropped: the UI sums both into a "Всего" column.
+  // dropped: the UI sums both into a "Total" column.
   managerViewCount: integer("manager_view_count").notNull().default(0),
   createdBy: uuid("created_by").notNull(),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),

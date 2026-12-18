@@ -15,14 +15,14 @@ export function Pagination({ page, pageSize, total, onPageChange }: PaginationPr
   return (
     <div className="flex items-center justify-between gap-3 pt-3">
       <p className="text-xs text-muted">
-        Стр. {page} из {pageCount} · всего {total}
+        Page {page} of {pageCount} · {total} total
       </p>
       <div className="flex gap-2">
         <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
-          Назад
+          Back
         </Button>
         <Button variant="secondary" size="sm" disabled={page >= pageCount} onClick={() => onPageChange(page + 1)}>
-          Вперёд
+          Next
         </Button>
       </div>
     </div>

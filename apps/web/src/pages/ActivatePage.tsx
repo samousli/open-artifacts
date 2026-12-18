@@ -37,7 +37,7 @@ export function ActivatePage() {
       const data = await api.get<PendingRequest>(`/oauth/device/pending?code=${encodeURIComponent(code)}`);
       setPending(data);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Код не найден или устарел");
+      setError(err instanceof ApiError ? err.message : "Code not found or expired");
       setPending(null);
     }
   }
@@ -63,7 +63,7 @@ export function ActivatePage() {
     return (
       <PageContainer>
         <p className="text-sm text-muted">
-          Сначала <Link to="/login" className="underline">войдите</Link>, чтобы подтвердить агента.
+          <Link to="/login" className="underline">Sign in</Link> first to approve the agent.
         </p>
       </PageContainer>
     );
@@ -71,33 +71,33 @@ export function ActivatePage() {
   if (status === "done")
     return (
       <PageContainer>
-        <Card className="mx-auto max-w-md text-center">Готово! Агент авторизован, вернитесь в CLI/агента.</Card>
+        <Card className="mx-auto max-w-md text-center">Done! The agent is authorized. Return to your CLI or agent.</Card>
       </PageContainer>
     );
   if (status === "denied")
     return (
       <PageContainer>
-        <Card className="mx-auto max-w-md text-center">Запрос отклонён.</Card>
+        <Card className="mx-auto max-w-md text-center">Request denied.</Card>
       </PageContainer>
     );
 
   return (
     <div className="mx-auto mt-[10vh] max-w-md px-4">
-      <h2 className="mb-4 text-xl font-semibold text-fg">Подтверждение агента</h2>
+      <h2 className="mb-4 text-xl font-semibold text-fg">Approve agent</h2>
       <Card>
         <div className="flex flex-col gap-3">
-          <Field label="Код из терминала">
-            <Input placeholder="например, WXYZ-1234" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
+          <Field label="Code from your terminal">
+            <Input placeholder="e.g. WXYZ-1234" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
           </Field>
           <Button variant="secondary" onClick={lookup}>
-            Найти запрос
+            Find request
           </Button>
           {error && <p className="text-sm text-danger">{error}</p>}
 
           {pending && (
             <>
               <p className="text-sm text-fg">
-                <strong>{pending.agentName}</strong> запрашивает {pending.grantKind === "user" ? "личный доступ" : "доступ"}:
+                <strong>{pending.agentName}</strong> is requesting {pending.grantKind === "user" ? "personal access" : "access"}:
               </p>
               <div className="flex flex-wrap gap-1">
                 {pending.scopes.map((s) => (
@@ -106,11 +106,11 @@ export function ActivatePage() {
               </div>
               {pending.grantKind === "user" ? (
                 <p className="text-sm text-muted">
-                  Ключ будет действовать во всех ваших командах (сейчас и в будущем) с вашей текущей ролью в каждой из них.
-                  Административные функции ему недоступны.
+                  The key will work in all your teams (now and in the future) with your current role in each.
+                  It has no access to admin functions.
                 </p>
               ) : (
-                <Field label="Команда">
+                <Field label="Team">
                   <Select value={orgId} onChange={(e) => setOrgId(e.target.value)}>
                     {me.orgs.map((o) => (
                       <option key={o.orgId} value={o.orgId}>
@@ -122,9 +122,9 @@ export function ActivatePage() {
                 </Field>
               )}
               <div className="flex gap-2">
-                <Button onClick={approve}>Разрешить</Button>
+                <Button onClick={approve}>Approve</Button>
                 <Button variant="danger" onClick={deny}>
-                  Отклонить
+                  Deny
                 </Button>
               </div>
             </>

@@ -58,7 +58,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           >
             {VARIANT_ICON[t.variant]}
             <span className="flex-1">{t.message}</span>
-            <button type="button" onClick={() => dismiss(t.id)} aria-label="Закрыть" className="text-muted hover:text-fg">
+            <button type="button" onClick={() => dismiss(t.id)} aria-label="Close" className="text-muted hover:text-fg">
               <XIcon size={14} />
             </button>
           </div>

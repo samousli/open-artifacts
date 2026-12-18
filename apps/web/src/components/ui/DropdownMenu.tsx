@@ -22,7 +22,7 @@ export interface DropdownMenuProps {
  * one primitive in the set with real accessibility cost — everything else is a styled native
  * element.
  */
-export function DropdownMenu({ items, trigger, align = "right", label = "Действия" }: DropdownMenuProps) {
+export function DropdownMenu({ items, trigger, align = "right", label = "Actions" }: DropdownMenuProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);

@@ -40,10 +40,10 @@ export function AdminAuditPage() {
   return (
     <Card>
       <CardHeader
-        title="Аудит"
+        title="Audit"
         action={
           <Select value={action} onChange={(e) => setAction(e.target.value)} className="w-56">
-            <option value="">Все действия</option>
+            <option value="">All actions</option>
             {ACTION_OPTIONS.map((a) => (
               <option key={a} value={a}>
                 {AUDIT_ACTION_LABELS[a]}
@@ -59,14 +59,14 @@ export function AdminAuditPage() {
           <Table>
             <THead>
               <TR>
-                <TH>Когда</TH>
-                <TH>Кто</TH>
-                <TH>Действие</TH>
-                <TH>Команда</TH>
+                <TH>When</TH>
+                <TH>Who</TH>
+                <TH>Action</TH>
+                <TH>Team</TH>
               </TR>
             </THead>
             <TBody>
-              {entries.length === 0 && <TableEmptyRow colSpan={4}>Пока нет событий</TableEmptyRow>}
+              {entries.length === 0 && <TableEmptyRow colSpan={4}>No events yet</TableEmptyRow>}
               {entries.map((entry) => (
                 <TR key={entry.id}>
                   <TD className="text-muted whitespace-nowrap">{formatDateTime(entry.at)}</TD>
@@ -82,7 +82,7 @@ export function AdminAuditPage() {
           {cursor && (
             <div className="mt-3 flex justify-center">
               <Button variant="secondary" size="sm" loading={loadingMore} onClick={() => load(false)}>
-                Загрузить ещё
+                Load more
               </Button>
             </div>
           )}

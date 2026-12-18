@@ -54,9 +54,9 @@ export function AdminSettingsPage() {
     try {
       const res = await api.patch<{ settings: InstanceSettings }>("/admin/settings", patch);
       setSettings(res.settings);
-      toast.show("Настройки сохранены", "success");
+      toast.show("Settings saved", "success");
     } catch (err) {
-      toast.show(err instanceof ApiError ? err.message : "Не удалось сохранить настройки", "error");
+      toast.show(err instanceof ApiError ? err.message : "Failed to save settings", "error");
     } finally {
       setSaving(false);
     }
@@ -70,11 +70,11 @@ export function AdminSettingsPage() {
       });
       setSettings(res.settings);
       toast.show(
-        res.shortenedArtifacts ? `Настройки сохранены. Срок сокращён у ${res.shortenedArtifacts} артефактов.` : "Настройки сохранены",
+        res.shortenedArtifacts ? `Settings saved. Lifetime shortened for ${res.shortenedArtifacts} ${res.shortenedArtifacts === 1 ? "artifact" : "artifacts"}.` : "Settings saved",
         "success",
       );
     } catch (err) {
-      toast.show(err instanceof ApiError ? err.message : "Не удалось сохранить настройки", "error");
+      toast.show(err instanceof ApiError ? err.message : "Failed to save settings", "error");
     } finally {
       setSaving(false);
     }
@@ -85,9 +85,9 @@ export function AdminSettingsPage() {
   return (
     <div className="flex flex-col gap-4">
       <Card>
-        <CardHeader title="Регистрация и приглашения" />
+        <CardHeader title="Sign-up and invites" />
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:gap-6">
-          <Field label="Режим регистрации" className="max-w-xs">
+          <Field label="Sign-up mode" className="max-w-xs">
             <Select
               value={settings.registrationMode}
               onChange={(e) => save({ registrationMode: e.target.value as InstanceSettings["registrationMode"] })}
@@ -99,22 +99,22 @@ export function AdminSettingsPage() {
               ))}
             </Select>
           </Field>
-          <Field label="Срок жизни приглашения, дней" className="max-w-40">
+          <Field label="Invite lifetime, days" className="max-w-40">
             <NumberField value={settings.inviteTtlDays} onSave={(n) => save({ inviteTtlDays: n })} />
           </Field>
         </div>
       </Card>
 
       <Card>
-        <CardHeader title="API-ключи агентов" />
-        <Field label="Срок жизни ключа по умолчанию, дней" hint="0 = бессрочно" className="max-w-40">
+        <CardHeader title="Agent API keys" />
+        <Field label="Default key lifetime, days" hint="0 = never expires" className="max-w-40">
           <NumberField value={settings.defaultKeyTtlDays} min={0} onSave={(n) => save({ defaultKeyTtlDays: n })} />
         </Field>
       </Card>
 
       <Card>
-        <CardHeader title="Артефакты" />
-        <Field label="Максимальный размер артефакта, МБ" className="max-w-40">
+        <CardHeader title="Artifacts" />
+        <Field label="Maximum artifact size, MB" className="max-w-40">
           <NumberField
             value={Math.round(settings.maxArtifactSizeBytes / 1024 / 1024)}
             onSave={(n) => save({ maxArtifactSizeBytes: Math.round(n * 1024 * 1024) })}
@@ -122,8 +122,8 @@ export function AdminSettingsPage() {
         </Field>
 
         <Field
-          label="Максимальное время жизни артефакта"
-          hint="Также действует как срок по умолчанию для новых артефактов. Команды могут задать своё, но не больше этого значения. Уменьшение необратимо укорачивает срок уже созданных артефактов, отсчитывая от даты их создания — просроченные будут удалены безвозвратно."
+          label="Maximum artifact lifetime"
+          hint="Also the default lifetime for new artifacts. Teams can set their own, but not above this value. Lowering it irreversibly shortens the lifetime of existing artifacts, counted from their creation date. Expired artifacts are permanently deleted."
           className="mt-4 max-w-md"
         >
           <LifetimeSelect
@@ -144,28 +144,28 @@ export function AdminSettingsPage() {
 
         <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:gap-6">
           <Field
-            label="Квота хранилища на команду, МБ"
-            hint="0 = без ограничений (по умолчанию). Считаются исходники артефактов и загруженные файлы вместе. Команда может задать своё значение, но не больше этого."
+            label="Storage quota per team, MB"
+            hint="0 = unlimited (default). Artifact sources and uploaded files count together. A team can set its own value, but not above this."
             className="max-w-52"
           >
             <NumberField value={bytesToMb(settings.orgQuotaBytes)} onSave={(mb) => save({ orgQuotaBytes: Math.round(mb * 1024 * 1024) })} />
           </Field>
           <Field
-            label="Квота хранилища на артефакт, МБ"
-            hint="0 = без ограничений (по умолчанию). Ограничивает суммарный размер исходника и файлов одного артефакта."
+            label="Storage quota per artifact, MB"
+            hint="0 = unlimited (default). Limits the combined size of one artifact's source and files."
             className="max-w-52"
           >
             <NumberField value={bytesToMb(settings.artifactQuotaBytes)} onSave={(mb) => save({ artifactQuotaBytes: Math.round(mb * 1024 * 1024) })} />
           </Field>
         </div>
 
-        <Field label="Разрешённые CDN-домены для встраиваемых скриптов" className="mt-4">
+        <Field label="Allowed CDN domains for embedded scripts" className="mt-4">
           <div className="flex flex-col gap-2">
             {settings.cdnAllowlist.map((url) => (
               <div key={url} className="flex items-center gap-2">
                 <code className="flex-1 rounded-control bg-panel-muted px-2.5 py-1.5 text-xs">{url}</code>
                 <IconButton
-                  label="Удалить"
+                  label="Remove"
                   size="sm"
                   onClick={() => save({ cdnAllowlist: settings.cdnAllowlist.filter((u) => u !== url) })}
                 >
@@ -187,7 +187,7 @@ export function AdminSettingsPage() {
                 }}
               />
               <IconButton
-                label="Добавить"
+                label="Add"
                 onClick={() => {
                   if (!newCdnUrl) return;
                   save({ cdnAllowlist: [...settings.cdnAllowlist, newCdnUrl] });
@@ -203,16 +203,16 @@ export function AdminSettingsPage() {
 
       <Card>
         <CardHeader
-          title="Тема артефактов"
-          description="Тема по умолчанию для всего сервиса. Команда может выбрать свою, а при создании артефакта — ещё одну; если не выбрано, берётся тема уровнем выше."
+          title="Artifact theme"
+          description="Default theme for the whole service. A team can pick its own, and an artifact can pick another at creation; if none is chosen, the theme one level up applies."
         />
         <ThemePicker value={settings.artifactTheme} onChange={(v) => v && save({ artifactTheme: v })} disabled={saving} />
       </Card>
 
       <Card>
-        <CardHeader title="Ссылки и доступ" description="Команды могут быть только строже этих настроек — разрешить то, что запрещено здесь, они не смогут." />
+        <CardHeader title="Links and access" description="Teams can only be stricter than these settings. They cannot allow what is forbidden here." />
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:gap-6">
-          <Field label="Режим ссылки по умолчанию" className="max-w-xs">
+          <Field label="Default link mode" className="max-w-xs">
             <Select
               value={settings.defaultShareMode}
               onChange={(e) => save({ defaultShareMode: e.target.value as DefaultShareMode })}
@@ -224,7 +224,7 @@ export function AdminSettingsPage() {
               ))}
             </Select>
           </Field>
-          <Field label="Публичные ссылки" className="max-w-xs">
+          <Field label="Public links" className="max-w-xs">
             <Select
               value={settings.allowPublicShares ? "allow" : "forbid"}
               onChange={(e) => {
@@ -232,21 +232,21 @@ export function AdminSettingsPage() {
                 else setPendingForbidPublicShares(true);
               }}
             >
-              <option value="allow">Разрешены на всём инстансе</option>
-              <option value="forbid">Запрещены на всём инстансе</option>
+              <option value="allow">Allowed instance-wide</option>
+              <option value="forbid">Forbidden instance-wide</option>
             </Select>
           </Field>
         </div>
       </Card>
 
       <Card>
-        <CardHeader title="Хранение статистики просмотров" description="Пока не применяется — ничего в коде инстанса ещё не удаляет старые записи по этому сроку." />
-        <Field label="Хранить дней" className="max-w-40">
+        <CardHeader title="View statistics retention" description="Not enforced yet. Nothing in the instance code deletes old records by this period." />
+        <Field label="Keep for, days" className="max-w-40">
           <NumberField value={settings.viewRetentionDays} onSave={(n) => save({ viewRetentionDays: n })} />
         </Field>
       </Card>
 
-      {saving && <p className="text-xs text-muted">Сохранение…</p>}
+      {saving && <p className="text-xs text-muted">Saving…</p>}
 
       <ConfirmDialog
         open={pendingMaxLifetime !== null}
@@ -256,13 +256,13 @@ export function AdminSettingsPage() {
           setPendingMaxLifetime(null);
           saveMaxLifetime(minutes);
         }}
-        title="Уменьшить максимальный срок жизни артефактов?"
+        title="Reduce the maximum artifact lifetime?"
         description={
           pendingMaxLifetime !== null
-            ? `Новый лимит — ${formatLifetime(pendingMaxLifetime)}. Артефакты старше этого срока (считая от даты создания) будут удалены безвозвратно.`
+            ? `The new limit is ${formatLifetime(pendingMaxLifetime)}. Artifacts older than this (counted from creation) will be permanently deleted.`
             : undefined
         }
-        confirmLabel="Уменьшить"
+        confirmLabel="Reduce"
       />
 
       <ConfirmDialog
@@ -272,9 +272,9 @@ export function AdminSettingsPage() {
           setPendingForbidPublicShares(false);
           save({ allowPublicShares: false });
         }}
-        title="Запретить публичные ссылки на всём инстансе?"
-        description="Уже созданные публичные ссылки продолжат работать — отзывать их нужно в настройках каждой команды. Команды не смогут включить публичные ссылки обратно, пока это запрещено здесь."
-        confirmLabel="Запретить"
+        title="Forbid public links instance-wide?"
+        description="Existing public links will keep working. Revoke them in each team's settings. Teams cannot re-enable public links while they are forbidden here."
+        confirmLabel="Forbid"
       />
     </div>
   );

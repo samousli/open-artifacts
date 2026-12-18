@@ -48,8 +48,8 @@ export function InvitePage() {
   if (preview === null) {
     return (
       <Card className="mx-auto mt-16 max-w-md text-center">
-        <p className="text-sm font-medium text-fg">Приглашение не найдено</p>
-        <p className="mt-1 text-sm text-muted">Проверьте, что ссылка скопирована полностью.</p>
+        <p className="text-sm font-medium text-fg">Invite not found</p>
+        <p className="mt-1 text-sm text-muted">Check that the link was copied in full.</p>
       </Card>
     );
   }
@@ -63,12 +63,12 @@ export function InvitePage() {
           <OrgIdentity org={orgRef} secondary="none" />
         </div>
         <p className="text-center text-sm text-muted">
-          Это приглашение {INVITE_STATUS_LABELS[preview.status]?.toLowerCase() ?? preview.status}.
-          {preview.status === "accepted" && " Если это были вы — просто войдите в аккаунт."}
+          This invite is {INVITE_STATUS_LABELS[preview.status]?.toLowerCase() ?? preview.status}.
+          {preview.status === "accepted" && " If that was you, just sign in."}
         </p>
         <div className="mt-4 flex justify-center">
           <Link to="/login">
-            <Button variant="secondary">Войти</Button>
+            <Button variant="secondary">Sign in</Button>
           </Link>
         </div>
       </Card>
@@ -78,8 +78,8 @@ export function InvitePage() {
   if (preview.expired) {
     return (
       <Card className="mx-auto mt-16 max-w-md text-center">
-        <p className="text-sm font-medium text-fg">Срок приглашения истёк</p>
-        <p className="mt-1 text-sm text-muted">Попросите пригласившего отправить ссылку заново.</p>
+        <p className="text-sm font-medium text-fg">This invite has expired</p>
+        <p className="mt-1 text-sm text-muted">Ask the person who invited you to send the link again.</p>
       </Card>
     );
   }
@@ -92,10 +92,10 @@ export function InvitePage() {
     try {
       await api.post(`/invites/${token}/accept`);
       await refresh();
-      toast.show(`Вы присоединились к команде «${preview!.orgName}»`, "success");
+      toast.show(`You joined the team "${preview!.orgName}"`, "success");
       navigate(`/t/${preview!.orgId}/artifacts`);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Не удалось принять приглашение");
+      setError(err instanceof ApiError ? err.message : "Failed to accept invite");
     } finally {
       setBusy(false);
     }
@@ -106,10 +106,10 @@ export function InvitePage() {
     setError(null);
     try {
       await api.post(`/invites/${token}/decline`);
-      toast.show("Приглашение отклонено", "info");
+      toast.show("Invite declined", "info");
       navigate("/");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Не удалось отклонить приглашение");
+      setError(err instanceof ApiError ? err.message : "Failed to decline invite");
     } finally {
       setBusy(false);
     }
@@ -123,13 +123,13 @@ export function InvitePage() {
     if (!isForMe) {
       return (
         <Card className="mx-auto mt-16 max-w-md text-center">
-          <p className="text-sm font-medium text-fg">Приглашение выписано на другой адрес</p>
+          <p className="text-sm font-medium text-fg">This invite was sent to a different address</p>
           <p className="mt-1 text-sm text-muted">
-            Вы вошли как <strong>{me.email}</strong>, а приглашение адресовано {preview.emailMasked}.
+            You are signed in as <strong>{me.email}</strong>, but the invite was sent to {preview.emailMasked}.
           </p>
           <div className="mt-4 flex justify-center gap-2">
             <Link to="/login">
-              <Button variant="secondary">Выйти и войти под другим аккаунтом</Button>
+              <Button variant="secondary">Sign out and sign in with another account</Button>
             </Link>
           </div>
         </Card>
@@ -142,16 +142,16 @@ export function InvitePage() {
           <OrgIdentity org={orgRef} secondary="none" size="md" />
         </div>
         <p className="text-center text-sm text-muted">
-          {preview.inviterName ?? "Кто-то"} приглашает вас в команду «{preview.orgName}» с ролью{" "}
+          {preview.inviterName ?? "Someone"} invites you to join the team "{preview.orgName}" as{" "}
           <Badge variant="accent">{roleLabel}</Badge>
         </p>
         {error && <p className="mt-3 text-center text-sm text-danger">{error}</p>}
         <div className="mt-5 flex justify-center gap-2">
           <Button variant="secondary" onClick={handleDecline} disabled={busy}>
-            Отклонить
+            Decline
           </Button>
           <Button onClick={handleAccept} loading={busy}>
-            Принять
+            Accept
           </Button>
         </div>
       </Card>
@@ -164,11 +164,11 @@ export function InvitePage() {
   if (emailTakenToken) {
     return (
       <Card className="mx-auto mt-16 max-w-md text-center">
-        <p className="text-sm font-medium text-fg">Аккаунт с таким email уже существует</p>
-        <p className="mt-1 text-sm text-muted">Войдите, чтобы принять приглашение.</p>
+        <p className="text-sm font-medium text-fg">An account with this email already exists</p>
+        <p className="mt-1 text-sm text-muted">Sign in to accept the invite.</p>
         <div className="mt-4 flex justify-center">
           <Link to={`/login?next=${encodeURIComponent(`/invite/${emailTakenToken}`)}`}>
-            <Button>Войти</Button>
+            <Button>Sign in</Button>
           </Link>
         </div>
       </Card>
@@ -184,7 +184,7 @@ export function InvitePage() {
       // services/invites.ts), so the server derives the real address from the invite itself.
       const res = await api.post<{ mainOrgId: string; orgId: string }>(`/auth/register?invite=${token}`, { name, password });
       await refresh();
-      toast.show(`Вы присоединились к команде «${preview!.orgName}»`, "success");
+      toast.show(`You joined the team "${preview!.orgName}"`, "success");
       navigate(`/t/${res.orgId}/artifacts`);
     } catch (err) {
       if (err instanceof ApiError && err.code === "email_taken") {
@@ -192,7 +192,7 @@ export function InvitePage() {
         setEmailTakenToken(returnedToken ?? null);
         return;
       }
-      setError(err instanceof ApiError ? err.message : "Что-то пошло не так");
+      setError(err instanceof ApiError ? err.message : "Something went wrong");
     } finally {
       setBusy(false);
     }
@@ -204,26 +204,26 @@ export function InvitePage() {
         <OrgIdentity org={orgRef} secondary="none" />
       </div>
       <p className="text-center text-sm text-muted">
-        {preview.inviterName ?? "Кто-то"} приглашает вас в команду «{preview.orgName}» ({preview.emailMasked}) с ролью{" "}
+        {preview.inviterName ?? "Someone"} invites you to join the team "{preview.orgName}" ({preview.emailMasked}) as{" "}
         <Badge variant="accent">{roleLabel}</Badge>
       </p>
 
       <form onSubmit={handleRegister} className="mt-5 flex flex-col gap-3">
-        <Field label="Имя" required>
+        <Field label="Name" required>
           <Input value={name} onChange={(e) => setName(e.target.value)} required />
         </Field>
-        <Field label="Пароль" hint="Минимум 8 символов" required>
+        <Field label="Password" hint="At least 8 characters" required>
           <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
         </Field>
         {error && <p className="text-sm text-danger">{error}</p>}
         <Button type="submit" loading={busy}>
-          Создать аккаунт и присоединиться
+          Create account and join
         </Button>
       </form>
       <p className="mt-3 text-center text-xs text-muted">
-        Уже есть аккаунт?{" "}
+        Already have an account?{" "}
         <Link to={`/login?next=${encodeURIComponent(`/invite/${token}`)}`} className="underline">
-          Войти
+          Sign in
         </Link>
       </p>
     </Card>

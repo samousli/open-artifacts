@@ -37,10 +37,10 @@ export function InvitesPage() {
     try {
       await api.post(`/invites/${invite.token}/accept`);
       await refresh();
-      toast.show(`Вы присоединились к команде «${invite.orgName}»`, "success");
+      toast.show(`You joined the team "${invite.orgName}"`, "success");
       await load();
     } catch (err) {
-      toast.show(err instanceof ApiError ? err.message : "Не удалось принять приглашение", "error");
+      toast.show(err instanceof ApiError ? err.message : "Failed to accept invite", "error");
     } finally {
       setBusyId(null);
     }
@@ -50,10 +50,10 @@ export function InvitesPage() {
     setBusyId(invite.id);
     try {
       await api.post(`/invites/${invite.token}/decline`);
-      toast.show("Приглашение отклонено", "info");
+      toast.show("Invite declined", "info");
       await load();
     } catch (err) {
-      toast.show(err instanceof ApiError ? err.message : "Не удалось отклонить приглашение", "error");
+      toast.show(err instanceof ApiError ? err.message : "Failed to decline invite", "error");
     } finally {
       setBusyId(null);
     }
@@ -61,14 +61,14 @@ export function InvitesPage() {
 
   return (
     <PageContainer>
-      <PageHeader title="Приглашения" description="Команды, которые пригласили вас присоединиться." />
+      <PageHeader title="Invites" description="Teams that have invited you to join." />
       {invites === null ? (
         <Spinner />
       ) : invites.length === 0 ? (
         <EmptyState
           icon={<MailIcon size={28} />}
-          title="Пока нет приглашений"
-          description="Когда кто-то пригласит вас в команду, приглашение появится здесь."
+          title="No invites yet"
+          description="When someone invites you to a team, the invite will appear here."
         />
       ) : (
         <div className="flex flex-col gap-3">
@@ -77,14 +77,14 @@ export function InvitesPage() {
               <div className="flex items-center gap-3">
                 <OrgIdentity org={{ id: invite.orgId, name: invite.orgName, slug: "", kind: invite.orgKind }} secondary="none" />
                 <Badge variant="accent">{ORG_ROLE_LABELS[invite.role] ?? invite.role}</Badge>
-                {invite.inviterName && <span className="text-xs text-muted">от {invite.inviterName}</span>}
+                {invite.inviterName && <span className="text-xs text-muted">from {invite.inviterName}</span>}
               </div>
               <div className="flex gap-2">
                 <Button variant="secondary" size="sm" disabled={busyId === invite.id} onClick={() => handleDecline(invite)}>
-                  Отклонить
+                  Decline
                 </Button>
                 <Button size="sm" loading={busyId === invite.id} onClick={() => handleAccept(invite)}>
-                  Принять
+                  Accept
                 </Button>
               </div>
             </Card>

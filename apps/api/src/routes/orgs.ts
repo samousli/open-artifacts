@@ -258,7 +258,7 @@ orgRoutes.get("/orgs/:id/members", requireAuth, async (c) => {
 const addMemberSchema = z.object({ userId: z.string().uuid(), role: orgRoleSchema.default("member") });
 
 // A superadmin/owner/admin shortcut to add an already-registered user directly, bypassing the
-// invite round-trip — used by the admin "Добавить в команду" action.
+// invite round-trip — used by the admin "Add to team" action.
 orgRoutes.post("/orgs/:id/members", requireAuth, async (c) => {
   const orgId = c.req.param("id");
   const role = await requireOrgRole(c, orgId, ["owner", "admin"]);

@@ -30,11 +30,11 @@ export function ThemePicker({
   onChange,
   inheritLabel,
   disabled,
-  ariaLabel = "Тема оформления",
+  ariaLabel = "Theme",
 }: {
   value: ArtifactThemeId | null;
   onChange: (v: ArtifactThemeId | null) => void;
-  /** e.g. "Как у команды: Ocean". Omit to hide the inherit option. */
+  /** e.g. "Same as team: Ocean". Omit to hide the inherit option. */
   inheritLabel?: string;
   disabled?: boolean;
   ariaLabel?: string;
@@ -55,8 +55,8 @@ export function ThemePicker({
     >
       {inheritLabel !== undefined && (
         <button type="button" role="radio" aria-checked={value === null} disabled={disabled} onClick={() => onChange(null)} className={card(value === null)}>
-          <span className="flex h-[3.75rem] items-center justify-center rounded-sm border border-dashed border-border text-xs text-muted">наследуется</span>
-          <span className="text-sm font-medium text-fg">Наследовать</span>
+          <span className="flex h-[3.75rem] items-center justify-center rounded-sm border border-dashed border-border text-xs text-muted">inherited</span>
+          <span className="text-sm font-medium text-fg">Inherit</span>
           <span className="text-xs text-muted">{inheritLabel}</span>
         </button>
       )}
@@ -65,8 +65,8 @@ export function ThemePicker({
         return (
           <button key={t.id} type="button" role="radio" aria-checked={selected} disabled={disabled} onClick={() => onChange(t.id)} className={card(selected)}>
             <span className="flex gap-1">
-              <Swatch colors={t.light} label="светлая версия" />
-              <Swatch colors={t.dark} label="тёмная версия" />
+              <Swatch colors={t.light} label="light version" />
+              <Swatch colors={t.dark} label="dark version" />
             </span>
             <span className="text-sm font-medium text-fg" style={{ fontFamily: t.fontFamily }}>
               {t.name}

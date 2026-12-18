@@ -122,9 +122,9 @@ export function ArtifactDetailPage() {
       form.append("file", file);
       await api.postForm(`/artifacts/${id}/files`, form);
       await load();
-      toast.show("Файл загружен", "success");
+      toast.show("File uploaded", "success");
     } catch (err) {
-      toast.show(err instanceof ApiError ? err.message : "Не удалось загрузить файл", "error");
+      toast.show(err instanceof ApiError ? err.message : "Failed to upload file", "error");
     } finally {
       setUploading(false);
     }
@@ -134,9 +134,9 @@ export function ArtifactDetailPage() {
     try {
       await api.delete(`/artifacts/${id}/files/${fileId}`);
       await load();
-      toast.show("Файл удалён", "success");
+      toast.show("File deleted", "success");
     } catch (err) {
-      toast.show(err instanceof ApiError ? err.message : "Не удалось удалить файл", "error");
+      toast.show(err instanceof ApiError ? err.message : "Failed to delete file", "error");
     }
   }
 
@@ -152,9 +152,9 @@ export function ArtifactDetailPage() {
       setEditing(false);
       setPreviewKey((k) => k + 1);
       await load();
-      toast.show("Новая версия сохранена", "success");
+      toast.show("New version saved", "success");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Ошибка сохранения");
+      setError(err instanceof ApiError ? err.message : "Save failed");
     }
   }
 
@@ -162,7 +162,7 @@ export function ArtifactDetailPage() {
     await api.post(`/artifacts/${id}/versions/${versionNo}/restore`);
     setPreviewKey((k) => k + 1);
     await load();
-    toast.show(`Версия ${versionNo} восстановлена`, "success");
+    toast.show(`Version ${versionNo} restored`, "success");
   }
 
   function openShareDialog() {
@@ -186,9 +186,9 @@ export function ArtifactDetailPage() {
       setShareDialogOpen(false);
       setSharePassword("");
       setShareLabel("");
-      toast.show("Ссылка создана", "success");
+      toast.show("Link created", "success");
     } catch (err) {
-      toast.show(err instanceof ApiError ? err.message : "Не удалось создать ссылку", "error");
+      toast.show(err instanceof ApiError ? err.message : "Failed to create link", "error");
     } finally {
       setCreatingShare(false);
     }
@@ -199,9 +199,9 @@ export function ArtifactDetailPage() {
     try {
       await api.delete(`/shares/${shareId}`);
       await load();
-      toast.show("Ссылка отозвана", "success");
+      toast.show("Link revoked", "success");
     } catch (err) {
-      toast.show(err instanceof ApiError ? err.message : "Не удалось отозвать ссылку", "error");
+      toast.show(err instanceof ApiError ? err.message : "Failed to revoke link", "error");
     } finally {
       setRevokingShareId(null);
     }
@@ -217,9 +217,9 @@ export function ArtifactDetailPage() {
       await api.patch(`/artifacts/${id}`, { lifetime: lifetimeDraft });
       setLifetimeDialogOpen(false);
       await load();
-      toast.show("Срок жизни обновлён", "success");
+      toast.show("Lifetime updated", "success");
     } catch (err) {
-      toast.show(err instanceof ApiError ? err.message : "Не удалось изменить срок жизни", "error");
+      toast.show(err instanceof ApiError ? err.message : "Failed to change lifetime", "error");
     }
   }
 
@@ -227,9 +227,9 @@ export function ArtifactDetailPage() {
     try {
       await api.patch(`/artifacts/${id}`, { visibility });
       await load();
-      toast.show(visibility === "org" ? "Артефакт виден команде" : "Артефакт виден только вам", "success");
+      toast.show(visibility === "org" ? "Artifact is visible to the team" : "Artifact is visible only to you", "success");
     } catch (err) {
-      toast.show(err instanceof ApiError ? err.message : "Не удалось изменить видимость", "error");
+      toast.show(err instanceof ApiError ? err.message : "Failed to change visibility", "error");
     }
   }
 
@@ -238,9 +238,9 @@ export function ArtifactDetailPage() {
       await api.patch(`/artifacts/${id}`, patch);
       await load();
       setPreviewKey((k) => k + 1); // the preview is server-rendered with the theme, so re-fetch it
-      toast.show("Оформление обновлено", "success");
+      toast.show("Appearance updated", "success");
     } catch (err) {
-      toast.show(err instanceof ApiError ? err.message : "Не удалось изменить оформление", "error");
+      toast.show(err instanceof ApiError ? err.message : "Failed to change appearance", "error");
     }
   }
 
@@ -262,10 +262,10 @@ export function ArtifactDetailPage() {
                   setEditing((v) => !v);
                 }}
               >
-                {editing ? "Отмена" : "Редактировать"}
+                {editing ? "Cancel" : "Edit"}
               </Button>
               <Button variant="danger" onClick={() => setConfirmDelete(true)}>
-                Удалить
+                Delete
               </Button>
             </div>
           ) : undefined
@@ -273,7 +273,7 @@ export function ArtifactDetailPage() {
       />
 
       <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2 text-[0.9375rem] text-muted">
-        <span>Истекает:</span>
+        <span>Expires:</span>
         <Badge variant={expiresSoon ? "warning" : "neutral"}>{formatExpiry(artifact.expiresAt)}</Badge>
         {canWrite && (
           <Button
@@ -284,31 +284,31 @@ export function ArtifactDetailPage() {
               setLifetimeDialogOpen(true);
             }}
           >
-            Изменить срок
+            Change lifetime
           </Button>
         )}
-        <span className="sm:ml-4">Видимость:</span>
+        <span className="sm:ml-4">Visibility:</span>
         {canWrite ? (
           <Select
             value={artifact.visibility}
             onChange={(e) => changeVisibility(e.target.value as "private" | "org")}
             className="w-auto!"
           >
-            <option value="org">Команда</option>
-            <option value="private">Только я</option>
+            <option value="org">Team</option>
+            <option value="private">Only me</option>
           </Select>
         ) : (
-          <Badge variant="neutral">{artifact.visibility === "org" ? "Команда" : "Только владелец"}</Badge>
+          <Badge variant="neutral">{artifact.visibility === "org" ? "Team" : "Owner only"}</Badge>
         )}
-        <span className="sm:ml-4">Тема:</span>
+        <span className="sm:ml-4">Theme:</span>
         {canWrite ? (
           <Select
-            aria-label="Тема оформления"
+            aria-label="Theme"
             value={artifact.theme ?? ""}
             onChange={(e) => changeAppearance({ theme: (e.target.value || null) as ArtifactThemeId | null })}
             className="w-auto!"
           >
-            <option value="">Наследовать (сейчас: {themeName(orgDetail?.effectiveTheme ?? "sand")})</option>
+            <option value="">Inherit (currently: {themeName(orgDetail?.effectiveTheme ?? "sand")})</option>
             {ARTIFACT_THEMES.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name}
@@ -318,15 +318,15 @@ export function ArtifactDetailPage() {
         ) : (
           <Badge variant="neutral">{themeName(artifact.theme ?? orgDetail?.effectiveTheme ?? "sand")}</Badge>
         )}
-        <span className="sm:ml-4">Шрифт:</span>
+        <span className="sm:ml-4">Font:</span>
         {canWrite ? (
           <Select
-            aria-label="Шрифт"
+            aria-label="Font"
             value={artifact.font ?? ""}
             onChange={(e) => changeAppearance({ font: (e.target.value || null) as ArtifactFontId | null })}
             className="w-auto!"
           >
-            <option value="">Из темы</option>
+            <option value="">From theme</option>
             {ARTIFACT_FONTS.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.name}
@@ -334,12 +334,12 @@ export function ArtifactDetailPage() {
             ))}
           </Select>
         ) : (
-          <Badge variant="neutral">{ARTIFACT_FONTS.find((f) => f.id === artifact.font)?.name ?? "Из темы"}</Badge>
+          <Badge variant="neutral">{ARTIFACT_FONTS.find((f) => f.id === artifact.font)?.name ?? "From theme"}</Badge>
         )}
-        <span className="sm:ml-4">Ширина:</span>
+        <span className="sm:ml-4">Width:</span>
         {canWrite ? (
           <Select
-            aria-label="Ширина содержимого"
+            aria-label="Content width"
             value={artifact.width ?? ""}
             onChange={(e) => changeAppearance({ width: e.target.value || null })}
             className="w-auto!"
@@ -353,14 +353,14 @@ export function ArtifactDetailPage() {
         ) : (
           <Badge variant="neutral">{ARTIFACT_WIDTH_LABELS[artifact.width ?? ""]}</Badge>
         )}
-        <label className="flex items-center gap-2 sm:ml-4" title="Зрители ссылки выбирают тему, режим и ширину только для себя, в своём браузере">
+        <label className="flex items-center gap-2 sm:ml-4" title="Link viewers choose theme, mode and width for themselves only, in their own browser">
           <input
             type="checkbox"
             checked={!artifact.lockAppearance}
             disabled={!canWrite}
             onChange={(e) => changeAppearance({ lockAppearance: !e.target.checked })}
           />
-          Зрители могут менять оформление
+          Viewers can change appearance
         </label>
       </div>
 
@@ -369,7 +369,7 @@ export function ArtifactDetailPage() {
           <Textarea rows={14} value={draft} onChange={(e) => setDraft(e.target.value)} />
           {error && <p className="mt-2 text-sm text-danger">{error}</p>}
           <Button className="mt-3" onClick={saveEdit}>
-            Сохранить новую версию
+            Save new version
           </Button>
         </Card>
       ) : (
@@ -386,7 +386,7 @@ export function ArtifactDetailPage() {
 
       {canWrite && (
       <Card className="mb-6">
-        <CardHeader title="Шаринг" action={<Button onClick={openShareDialog}>Создать ссылку</Button>} />
+        <CardHeader title="Sharing" action={<Button onClick={openShareDialog}>Create link</Button>} />
         {lastShareUrl && (
           <div className="mb-3 flex items-center gap-2 rounded-control bg-panel-muted px-3 py-2 text-[0.9375rem]">
             <span className="flex-1 truncate">{lastShareUrl}</span>
@@ -396,16 +396,16 @@ export function ArtifactDetailPage() {
         <Table>
           <THead>
             <TR>
-              <TH>Название</TH>
-              <TH>Режим</TH>
-              <TH title="Просмотры без учёта участников с правами управления артефактом">Просмотры</TH>
-              <TH title="Все просмотры, включая владельца и администраторов команды">Всего</TH>
-              <TH>Истекает</TH>
+              <TH>Name</TH>
+              <TH>Mode</TH>
+              <TH title="Views excluding members who can manage the artifact">Views</TH>
+              <TH title="All views, including the owner and team admins">Total</TH>
+              <TH>Expires</TH>
               <TH />
             </TR>
           </THead>
           <TBody>
-            {shares.filter((s) => !s.revokedAt).length === 0 && <TableEmptyRow colSpan={6}>Нет активных ссылок</TableEmptyRow>}
+            {shares.filter((s) => !s.revokedAt).length === 0 && <TableEmptyRow colSpan={6}>No active links</TableEmptyRow>}
             {shares
               .filter((s) => !s.revokedAt)
               .map((s) => (
@@ -414,11 +414,11 @@ export function ArtifactDetailPage() {
                   <TD>{label(SHARE_MODE_LABELS, s.mode)}</TD>
                   <TD>{s.viewCount}</TD>
                   <TD className="text-muted">{s.viewCount + s.managerViewCount}</TD>
-                  <TD className="text-muted">{s.expiresAt ? formatDateTime(s.expiresAt) : "никогда"}</TD>
+                  <TD className="text-muted">{s.expiresAt ? formatDateTime(s.expiresAt) : "never"}</TD>
                   <TD className="flex justify-end gap-2">
-                    <CopyButton value={s.url} label="Ссылка" />
+                    <CopyButton value={s.url} label="Link" />
                     <Button variant="ghost" size="sm" loading={revokingShareId === s.id} onClick={() => revokeShare(s.id)}>
-                      Отозвать
+                      Revoke
                     </Button>
                   </TD>
                 </TR>
@@ -430,12 +430,12 @@ export function ArtifactDetailPage() {
 
       <Card className="mb-6">
         <CardHeader
-          title="Файлы"
+          title="Files"
           description={
             quota && !quota.storageEnabled
-              ? "Объектное хранилище не настроено на этом инстансе — загрузка файлов недоступна."
+              ? "Object storage is not configured on this instance, so file uploads are unavailable."
               : quota?.artifact
-                ? `Использовано: ${formatQuota(quota.artifact.usedBytes)} из ${formatQuota(quota.artifact.limitBytes)}`
+                ? `Used: ${formatQuota(quota.artifact.usedBytes)} of ${formatQuota(quota.artifact.limitBytes)}`
                 : undefined
           }
         />
@@ -443,7 +443,7 @@ export function ArtifactDetailPage() {
           <>
             {canWrite && (
             <label className="mb-3 inline-block">
-              <span className="sr-only">Загрузить файл</span>
+              <span className="sr-only">Upload file</span>
               <input
                 type="file"
                 disabled={uploading}
@@ -459,24 +459,24 @@ export function ArtifactDetailPage() {
             <Table>
               <THead>
                 <TR>
-                  <TH>Имя</TH>
-                  <TH>Тип</TH>
-                  <TH>Размер</TH>
+                  <TH>Name</TH>
+                  <TH>Type</TH>
+                  <TH>Size</TH>
                   <TH />
                 </TR>
               </THead>
               <TBody>
-                {files.length === 0 && <TableEmptyRow colSpan={4}>Нет загруженных файлов</TableEmptyRow>}
+                {files.length === 0 && <TableEmptyRow colSpan={4}>No uploaded files</TableEmptyRow>}
                 {files.map((f) => (
                   <TR key={f.id}>
                     <TD>{f.name}</TD>
                     <TD className="text-muted">{f.contentType}</TD>
                     <TD className="text-muted">{formatBytes(f.sizeBytes)}</TD>
                     <TD className="flex justify-end gap-2">
-                      <CopyButton value={`${window.location.origin}${f.url}`} label="Ссылка" />
+                      <CopyButton value={`${window.location.origin}${f.url}`} label="Link" />
                       {canWrite && (
                         <Button variant="ghost" size="sm" onClick={() => deleteFile(f.id)}>
-                          Удалить
+                          Delete
                         </Button>
                       )}
                     </TD>
@@ -489,14 +489,14 @@ export function ArtifactDetailPage() {
       </Card>
 
       <Card>
-        <CardHeader title="История версий" />
+        <CardHeader title="Version history" />
         <Table>
           <THead>
             <TR>
               <TH>#</TH>
-              <TH>Сообщение</TH>
-              <TH>Размер</TH>
-              <TH>Создана</TH>
+              <TH>Message</TH>
+              <TH>Size</TH>
+              <TH>Created</TH>
               <TH />
             </TR>
           </THead>
@@ -510,7 +510,7 @@ export function ArtifactDetailPage() {
                 <TD className="text-right">
                   {canWrite && v.versionNo !== versions[0]?.versionNo && (
                     <Button variant="ghost" size="sm" onClick={() => restore(v.versionNo)}>
-                      Откатить
+                      Restore
                     </Button>
                   )}
                 </TD>
@@ -520,32 +520,32 @@ export function ArtifactDetailPage() {
         </Table>
       </Card>
 
-      <Dialog open={shareDialogOpen} onClose={() => setShareDialogOpen(false)} title="Создать ссылку">
+      <Dialog open={shareDialogOpen} onClose={() => setShareDialogOpen(false)} title="Create link">
         <form onSubmit={createShare} className="flex flex-col gap-3">
-          <Field label="Режим доступа" required>
+          <Field label="Access mode" required>
             <Select value={shareMode} onChange={(e) => setShareMode(e.target.value as ShareMode)} autoFocus>
               <option value="team">{label(SHARE_MODE_LABELS, "team")}</option>
               <option value="password">{label(SHARE_MODE_LABELS, "password")}</option>
               <option value="public" disabled={orgDetail?.effectiveAllowPublicShares === false}>
                 {label(SHARE_MODE_LABELS, "public")}
-                {orgDetail?.effectiveAllowPublicShares === false ? " (запрещены настройками команды)" : ""}
+                {orgDetail?.effectiveAllowPublicShares === false ? " (forbidden by team settings)" : ""}
               </option>
             </Select>
           </Field>
-          <Field label="Название" hint="Необязательно. Видно только вам, в таблице «Шаринг».">
+          <Field label="Name" hint="Optional. Visible only to you, in the Sharing table.">
             <Input type="text" value={shareLabel} onChange={(e) => setShareLabel(e.target.value)} maxLength={100} />
           </Field>
           {shareMode === "password" && (
-            <Field label="Пароль" required>
+            <Field label="Password" required>
               <Input type="text" value={sharePassword} onChange={(e) => setSharePassword(e.target.value)} required minLength={4} />
             </Field>
           )}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => setShareDialogOpen(false)}>
-              Отмена
+              Cancel
             </Button>
             <Button type="submit" loading={creatingShare}>
-              Создать
+              Create
             </Button>
           </div>
         </form>
@@ -555,16 +555,16 @@ export function ArtifactDetailPage() {
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}
         onConfirm={remove}
-        title="Удалить артефакт"
-        description={`«${artifact.title}» будет удалён без возможности восстановления.`}
-        confirmLabel="Удалить"
+        title="Delete artifact"
+        description={`"${artifact.title}" will be permanently deleted.`}
+        confirmLabel="Delete"
       />
 
-      <Dialog open={lifetimeDialogOpen} onClose={() => setLifetimeDialogOpen(false)} title="Срок жизни артефакта">
+      <Dialog open={lifetimeDialogOpen} onClose={() => setLifetimeDialogOpen(false)} title="Artifact lifetime">
         <div className="flex flex-col gap-3">
           <Field
-            label="Удалить через"
-            hint={`Не больше ${formatLifetime(orgDetail?.effectiveMaxArtifactLifetimeMinutes ?? null)} — лимит команды. После истечения срока содержимое удаляется безвозвратно.`}
+            label="Delete after"
+            hint={`At most ${formatLifetime(orgDetail?.effectiveMaxArtifactLifetimeMinutes ?? null)} (team limit). Once it expires, the content is permanently deleted.`}
           >
             <LifetimeSelect
               value={lifetimeDraft}
@@ -574,9 +574,9 @@ export function ArtifactDetailPage() {
           </Field>
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setLifetimeDialogOpen(false)}>
-              Отмена
+              Cancel
             </Button>
-            <Button onClick={saveLifetime}>Сохранить</Button>
+            <Button onClick={saveLifetime}>Save</Button>
           </div>
         </div>
       </Dialog>

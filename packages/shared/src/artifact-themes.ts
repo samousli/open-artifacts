@@ -65,7 +65,7 @@ export const ARTIFACT_THEMES: Record<ArtifactThemeId, ArtifactTheme> = {
   sand: {
     id: "sand",
     name: "Sand & Moss",
-    description: "Тёплый песок и мох, плоские поверхности. Тема по умолчанию.",
+    description: "Warm sand and moss, flat surfaces. The default theme.",
     shape: {
       "font-sans": `"Onest Variable", "Onest", ${SYSTEM_SANS}`,
       "font-mono": SYSTEM_MONO,
@@ -94,7 +94,7 @@ export const ARTIFACT_THEMES: Record<ArtifactThemeId, ArtifactTheme> = {
   graphite: {
     id: "graphite",
     name: "Graphite",
-    description: "Нейтральная серая палитра со стальным синим акцентом, мягкие углы.",
+    description: "Neutral grey palette with a steel-blue accent and soft corners.",
     fontsUrl: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap",
     shape: {
       "font-sans": `"Inter", ${SYSTEM_SANS}`,
@@ -124,7 +124,7 @@ export const ARTIFACT_THEMES: Record<ArtifactThemeId, ArtifactTheme> = {
   ocean: {
     id: "ocean",
     name: "Ocean",
-    description: "Холодные сине-бирюзовые тона, крупные скругления.",
+    description: "Cool blue-teal tones with large rounded corners.",
     fontsUrl: "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap",
     shape: {
       "font-sans": `"IBM Plex Sans", ${SYSTEM_SANS}`,
@@ -154,7 +154,7 @@ export const ARTIFACT_THEMES: Record<ArtifactThemeId, ArtifactTheme> = {
   editorial: {
     id: "editorial",
     name: "Editorial",
-    description: "Тёплая бумага, терракотовый акцент и шрифт с засечками для текста.",
+    description: "Warm paper, a terracotta accent and a serif body font.",
     fontsUrl:
       "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap",
     shape: {
@@ -185,7 +185,7 @@ export const ARTIFACT_THEMES: Record<ArtifactThemeId, ArtifactTheme> = {
   terminal: {
     id: "terminal",
     name: "Terminal",
-    description: "Моноширинный шрифт, острые углы, зелёный и янтарный акценты.",
+    description: "Monospace type, sharp corners, green and amber accents.",
     fontsUrl: "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap",
     shape: {
       "font-sans": `"JetBrains Mono", ${SYSTEM_MONO}`,

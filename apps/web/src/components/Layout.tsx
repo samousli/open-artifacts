@@ -35,7 +35,7 @@ export function Layout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center gap-3 bg-panel px-4 py-3 md:hidden">
-          <IconButton label="Меню" onClick={() => setMobileNavOpen(true)}>
+          <IconButton label="Menu" onClick={() => setMobileNavOpen(true)}>
             <MenuIcon />
           </IconButton>
           <LogoMark size={20} />
@@ -47,7 +47,7 @@ export function Layout() {
         </main>
       </div>
 
-      <Dialog open={mobileNavOpen} onClose={() => setMobileNavOpen(false)} title="Меню" className="m-0 ml-0 mr-auto h-full max-h-none w-72 max-w-[85vw] rounded-none">
+      <Dialog open={mobileNavOpen} onClose={() => setMobileNavOpen(false)} title="Menu" className="m-0 ml-0 mr-auto h-full max-h-none w-72 max-w-[85vw] rounded-none">
         <div className="-m-5">
           <GlobalSidebar onNavigate={() => setMobileNavOpen(false)} />
         </div>
