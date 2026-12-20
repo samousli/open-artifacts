@@ -36,6 +36,8 @@ function mermaidScript(appearance?: RenderAppearance): string {
                secondaryColor: oaVar("surface-2"),
                tertiaryColor: oaVar("surface"),
                lineColor: oaVar("fg-muted"),
+               edgeLabelBackground: oaVar("bg"),
+               clusterBkg: oaVar("surface"),
                textColor: oaVar("fg")
              }
            });

@@ -396,7 +396,7 @@ export function ArtifactDetailPage() {
         <Table>
           <THead>
             <TR>
-              <TH>Name</TH>
+              <TH>Link</TH>
               <TH>Mode</TH>
               <TH title="Views excluding members who can manage the artifact">Views</TH>
               <TH title="All views, including the owner and team admins">Total</TH>
@@ -410,7 +410,12 @@ export function ArtifactDetailPage() {
               .filter((s) => !s.revokedAt)
               .map((s) => (
                 <TR key={s.id}>
-                  <TD className={s.label ? undefined : "text-muted"}>{s.label || "—"}</TD>
+                  <TD className="max-w-xs">
+                    <a href={s.url} target="_blank" rel="noreferrer" className="block truncate font-mono text-xs underline" title={s.url}>
+                      /s/{s.token}
+                    </a>
+                    {s.label && <div className="truncate text-muted">{s.label}</div>}
+                  </TD>
                   <TD>{label(SHARE_MODE_LABELS, s.mode)}</TD>
                   <TD>{s.viewCount}</TD>
                   <TD className="text-muted">{s.viewCount + s.managerViewCount}</TD>
