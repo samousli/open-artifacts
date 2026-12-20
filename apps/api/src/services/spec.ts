@@ -5,6 +5,7 @@ import { marked } from "marked";
 import { computeContentHash } from "@open-artifacts/shared";
 import { compileSpec, parseSpecText, type CompileResult, type Deps } from "@open-artifacts/constructor/lib/compile.mjs";
 import { loadAssets } from "@open-artifacts/constructor/lib/assets.mjs";
+import { vendorUrls } from "../routes/vendor.js";
 
 // Read once at startup; compiling a spec never touches the disk or the network.
 const constructorDir = path.dirname(createRequire(import.meta.url).resolve("@open-artifacts/constructor/package.json"));
@@ -26,7 +27,7 @@ function compile(content: string): CompileResult | { ok: false; errors: string[]
   const parsed = parseSpecText(content, deps);
   if (!parsed.ok) return { ok: false, errors: [parsed.message] };
   // No `io`: a spec that points at a local file is rejected rather than read from the server's disk.
-  return compileSpec(parsed.spec, { assets, deps });
+  return compileSpec(parsed.spec, { assets, deps, libs: vendorUrls });
 }
 
 /**

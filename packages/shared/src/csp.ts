@@ -1,6 +1,9 @@
 export interface EmbedCspOptions {
   /** Additional script origins allowed beyond 'unsafe-inline'/'unsafe-eval' (e.g. CDN allowlist from instance settings). */
   scriptAllowlist: string[];
+  /** This instance's own origins (APP_ORIGIN, ARTIFACT_ORIGIN). It serves the `/vendor/*` script
+   *  bundles the rendered kinds load. Absolute origins, never `'self'`, for the reason given on `assetOrigin`. */
+  ownOrigins: string[];
   /** Origin the frame is permitted to be embedded from, e.g. the app's own origin. */
   frameAncestor: string;
   /**
@@ -20,7 +23,7 @@ export interface EmbedCspOptions {
  * `connect-src 'none'` blocks fetch/XHR/WebSocket back to the app's API even if same-origin were ever granted.
  */
 export function buildEmbedCsp(opts: EmbedCspOptions): string {
-  const scriptSrc = ["'unsafe-inline'", "'unsafe-eval'", ...opts.scriptAllowlist].join(" ");
+  const scriptSrc = ["'unsafe-inline'", "'unsafe-eval'", ...opts.ownOrigins, ...opts.scriptAllowlist].join(" ");
   const asset = opts.assetOrigin ? ` ${opts.assetOrigin}` : "";
   const directives = [
     "default-src 'none'",

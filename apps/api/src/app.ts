@@ -20,6 +20,7 @@ import { artifactRoutes } from "./routes/artifacts.js";
 import { shareRoutes } from "./routes/shares.js";
 import { adminRoutes } from "./routes/admin.js";
 import { publicRoutes } from "./routes/public.js";
+import { vendorRoutes } from "./routes/vendor.js";
 import { mcpRoutes } from "./routes/mcp.js";
 import { userRoutes } from "./routes/users.js";
 import { meRoutes } from "./routes/me.js";
@@ -40,6 +41,7 @@ export function createApp(db: Database, env: Env, storage: Storage) {
 
   app.route("/", healthRoutes);
   app.route("/", publicRoutes);
+  app.route("/", vendorRoutes);
   // GET /af/:token — serves an uploaded artifact file. Public like /embed/:token, but gated on the
   // PARENT ARTIFACT's own liveness rather than any one share, since a file's URL is baked into the
   // artifact's own content and outlives any single share link (see routes/files.ts).

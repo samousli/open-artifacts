@@ -24,6 +24,8 @@ export interface CompileOptions {
   theme?: string;
   font?: string;
   width?: string;
+  /** Script URLs that replace the CDN defaults. */
+  libs?: Partial<Record<"chartjs" | "mermaid" | "hljs", string>>;
   strict?: boolean;
   lenient?: boolean;
 }

@@ -9,6 +9,7 @@ import {
   isArtifactWidth,
 } from "@open-artifacts/shared";
 import type { AppBindings } from "../types.js";
+import { ownOrigins } from "./vendor.js";
 import { getShareByToken, incrementShareViewCount, checkShareAccess, listPublicArtifacts } from "../services/shares.js";
 import { verifySecret } from "../services/crypto.js";
 import { getArtifactWithLiveness } from "../services/artifacts.js";
@@ -174,7 +175,7 @@ publicRoutes.get("/embed/:token", async (c) => {
   // below: `frame-ancestors` here only ever allows APP_ORIGIN, and even if it didn't, the
   // `oa_session`/unlock cookies are SameSite=Lax so they never ride along on a cross-site load.
   const assetOrigin = c.get("storage").enabled ? (env.ARTIFACT_ORIGIN ?? env.APP_ORIGIN) : undefined;
-  c.header("Content-Security-Policy", buildEmbedCsp({ scriptAllowlist: settings.cdnAllowlist, frameAncestor: env.APP_ORIGIN, assetOrigin }));
+  c.header("Content-Security-Policy", buildEmbedCsp({ ownOrigins: ownOrigins(env), scriptAllowlist: settings.cdnAllowlist, frameAncestor: env.APP_ORIGIN, assetOrigin }));
   c.header("X-Content-Type-Options", "nosniff");
   c.header("Referrer-Policy", "no-referrer");
   c.header("Cache-Control", "private, no-store");

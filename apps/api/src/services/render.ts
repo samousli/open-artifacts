@@ -4,6 +4,7 @@ import { buildFontCss, buildThemeCss, buildWidthCss, type ArtifactKind, type Art
 import { escapeHtml } from "./html.js";
 import { ARTIFACT_BASE_CSS, ARTIFACT_SVG_CSS } from "../views/artifact-styles.js";
 import { compileSpecContent } from "./spec.js";
+import { vendorUrls } from "../routes/vendor.js";
 
 const md = new MarkdownIt({ html: false, linkify: true, breaks: true });
 // ```mermaid fences become diagrams: the escaped source goes in a <pre class="mermaid"> (same
@@ -18,7 +19,7 @@ md.renderer.rules.fence = (tokens, idx, options, env, self) => {
 /** Loads mermaid and renders every `pre.mermaid` with the page's theme tokens. The diagram source is
  *  never interpolated into this script; it only appears HTML-escaped inside the <pre>. */
 function mermaidScript(appearance?: RenderAppearance): string {
-  return `<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  return `<script src="${vendorUrls.mermaid}"></script>
          <script>
            var oaDark = ${appearance?.scheme ? String(appearance.scheme === "dark") : 'window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches'};
            var oaCss = getComputedStyle(document.documentElement);

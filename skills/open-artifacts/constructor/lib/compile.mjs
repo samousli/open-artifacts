@@ -7,7 +7,6 @@ const CDN = {
   chartjs: 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js',
   mermaid: 'https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.6.1/mermaid.min.js',
   hljs:    'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js',
-  hljsCss: 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css',
 };
 
 // ─── Utility functions ───────────────────────────────────────────────────────
@@ -2526,6 +2525,8 @@ function buildHtml({ title, lang, css, headScripts, bodyHtml, bodyScripts, inlin
         primaryTextColor: v('--fg'),
         primaryBorderColor: v('--accent'),
         lineColor: v('--fg-muted'),
+        edgeLabelBackground: v('--bg'),
+        clusterBkg: v('--surface'),
         secondaryColor: v('--surface-2'),
         tertiaryColor: v('--surface'),
         noteBkgColor: v('--surface-2'),
@@ -2619,7 +2620,9 @@ const MAIN_WIDTHS = { narrow: 720, normal: 920, wide: 1200 };
  * `io` is `{ readText(path), readImageDataUri(path) }`; without it, any reference to a local file
  * fails the compile.
  */
-export function compileSpec(inputSpec, { assets, deps, io, theme, font, width, strict = false, lenient = false }) {
+/** `libs` overrides the CDN script URLs, e.g. with copies the hosting server serves itself. */
+export function compileSpec(inputSpec, { assets, deps, io, theme, font, width, libs, strict = false, lenient = false }) {
+  const lib = { ...CDN, ...libs };
   resetState(inputSpec && typeof inputSpec === 'object' ? inputSpec : {});
   const notices = [];
 
@@ -2768,9 +2771,9 @@ export function compileSpec(inputSpec, { assets, deps, io, theme, font, width, s
   const bodyScripts = [];
 
   // Libraries must load in <head> so globals (Chart, mermaid, hljs) are available before body executes
-  if (cdnNeeds.chartjs) headScripts.push(CDN.chartjs);
-  if (cdnNeeds.mermaid) headScripts.push(CDN.mermaid);
-  if (cdnNeeds.hljs)    headScripts.push(CDN.hljs);
+  if (cdnNeeds.chartjs) headScripts.push(lib.chartjs);
+  if (cdnNeeds.mermaid) headScripts.push(lib.mermaid);
+  if (cdnNeeds.hljs)    headScripts.push(lib.hljs);
   rawCdnUrls.forEach(u => headScripts.push(u));
 
   const inlineScripts = [...runtimeScripts, ...rawScripts];

@@ -1,6 +1,7 @@
 import { Hono, type Context } from "hono";
 import { buildEmbedCsp, createArtifactSchema, updateArtifactSchema } from "@open-artifacts/shared";
 import type { AppBindings } from "../types.js";
+import { ownOrigins } from "./vendor.js";
 import { requireAuth } from "../middleware/auth.js";
 import {
   ArtifactTooLargeError,
@@ -158,7 +159,7 @@ artifactRoutes.get("/artifacts/:id/preview", requireAuth, async (c) => {
 
   const settings = await getInstanceSettings(db, defaultInstanceSettings(env));
   const assetOrigin = c.get("storage").enabled ? (env.ARTIFACT_ORIGIN ?? env.APP_ORIGIN) : undefined;
-  c.header("Content-Security-Policy", buildEmbedCsp({ scriptAllowlist: settings.cdnAllowlist, frameAncestor: env.APP_ORIGIN, assetOrigin }));
+  c.header("Content-Security-Policy", buildEmbedCsp({ ownOrigins: ownOrigins(env), scriptAllowlist: settings.cdnAllowlist, frameAncestor: env.APP_ORIGIN, assetOrigin }));
   c.header("X-Content-Type-Options", "nosniff");
   c.header("Referrer-Policy", "no-referrer");
   return c.html(renderArtifactHtml(artifact.kind, version.content, await resolveArtifactAppearance(db, artifact, settings)));
