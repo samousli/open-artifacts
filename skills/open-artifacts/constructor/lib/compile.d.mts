@@ -64,3 +64,12 @@ export function parseSpecText(
   deps: Pick<Deps, 'yaml'>,
   options?: { format?: 'json' },
 ): { ok: true; spec: unknown } | { ok: false; message: string };
+
+export interface BlockCatalog {
+  commonFields: string[];
+  widths: string[];
+  hides: string[];
+  blocks: Array<{ type: string; fields: string[]; blockFields: string[]; itemFields: string[] | null; itemsHaveBlocks: boolean }>;
+}
+
+export function blockCatalog(): BlockCatalog;

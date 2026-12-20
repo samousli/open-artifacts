@@ -14,6 +14,7 @@ import { recordAudit } from "../services/audit.js";
 import { resolveOrgScope } from "../services/org-scope.js";
 import { listOrgMembershipsForUser } from "../services/orgs.js";
 import { orgs as orgsTable } from "../db/schema.js";
+import { specInputSchema } from "../services/spec-schema.js";
 import {
   ArtifactTooLargeError,
   InvalidSpecError,
@@ -58,6 +59,7 @@ const WRITE: ToolAnnotations = { readOnlyHint: false, destructiveHint: false, id
 const DESTRUCTIVE: ToolAnnotations = { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false };
 
 const artifactKindSchema = z.enum(["html", "markdown", "mermaid", "svg", "spec"]);
+type ArtifactKind = z.infer<typeof artifactKindSchema>;
 const visibilitySchema = z.enum(["private", "org"]);
 
 type OrgResolution = { ok: true; orgId: string } | { ok: false; result: CallToolResult };
@@ -97,6 +99,22 @@ async function resolveOrgForTool(
  * *that* request. Cheap (just registrations, no I/O), and avoids any risk of one agent's request
  * reusing state left over from a concurrent request on a shared server instance.
  */
+/** One body per artifact: `content` text of the given kind, or a `spec` object (kind 'spec'). */
+function artifactBody(
+  kind: ArtifactKind | undefined,
+  content: string | undefined,
+  spec: object | undefined,
+): { ok: true; kind: ArtifactKind; content: string } | { ok: false; error: string } {
+  if (spec !== undefined) {
+    if (content !== undefined) return { ok: false, error: "Pass either `content` or `spec`, not both" };
+    if (kind !== undefined && kind !== "spec") return { ok: false, error: `\`spec\` is only for kind 'spec' (this is '${kind}')` };
+    return { ok: true, kind: "spec", content: JSON.stringify(spec, null, 2) };
+  }
+  if (content === undefined) return { ok: false, error: "Pass `content` (with `kind`) or `spec`" };
+  if (kind === undefined) return { ok: false, error: "`kind` is required with `content`" };
+  return { ok: true, kind, content };
+}
+
 function createMcpServer(
   db: Database,
   env: Env,
@@ -218,12 +236,13 @@ function createMcpServer(
   server.registerTool(
     "create_artifact",
     {
-      description: "Publish a new artifact (HTML/Markdown/Mermaid/SVG, or a YAML/JSON block spec with kind 'spec' that the server renders). Returns its id and `url`, a link a human can open (created in the team's default mode, public unless configured otherwise; null for a 'private' artifact). Use create_share only for an extra link with a different mode, password or expiry.",
+      description: "Publish a new artifact: HTML/Markdown/Mermaid/SVG as `content`, or a block page as `spec` (an object the server validates and renders; kind 'spec'). Returns its id and `url`, a link a human can open (created in the team's default mode, public unless configured otherwise; null for a 'private' artifact). Use create_share only for an extra link with a different mode, password or expiry.",
       annotations: WRITE,
       inputSchema: {
         title: z.string().min(1).max(200),
-        kind: artifactKindSchema,
-        content: z.string().min(1).describe("Full content, e.g. a self-contained HTML document, or for kind 'spec' a YAML/JSON block spec (title, blocks: [...])"),
+        kind: artifactKindSchema.optional().describe("Required with `content`; implied by `spec`"),
+        content: z.string().min(1).optional().describe("Full content, e.g. a self-contained HTML document, or for kind 'spec' YAML/JSON spec text. Omit when passing `spec`."),
+        spec: specInputSchema.optional().describe("A block page as structured data, instead of `content`"),
         description: z.string().max(2000).optional(),
         visibility: visibilitySchema.default("org").describe("'org' (default) makes it readable by everyone in your org; 'private' hides it from teammates"),
         orgId: z.string().uuid().optional().describe("Team id to publish into — omit to use the connection's default team, or when you belong to only one"),
@@ -234,8 +253,10 @@ function createMcpServer(
         lockAppearance: z.boolean().optional().describe(lockDesc),
       },
     },
-    async ({ title, kind, content, description, visibility, orgId, lifetime, theme, width, font, lockAppearance }): Promise<CallToolResult> => {
+    async ({ title, kind, content, spec, description, visibility, orgId, lifetime, theme, width, font, lockAppearance }): Promise<CallToolResult> => {
       if (!requiresScope(identity, "artifacts:write")) return toolError("Missing scope: artifacts:write");
+      const body = artifactBody(kind, content, spec);
+      if (!body.ok) return toolError(body.error);
       const resolved = await resolveOrgForTool(db, identity, orgId, defaultOrgId);
       if (!resolved.ok) return resolved.result;
       onOrgResolved(resolved.orgId);
@@ -246,8 +267,8 @@ function createMcpServer(
           orgId: resolved.orgId,
           identity,
           title,
-          kind,
-          content,
+          kind: body.kind,
+          content: body.content,
           description,
           visibility,
           lifetime,
@@ -283,6 +304,7 @@ function createMcpServer(
       inputSchema: {
         id: z.string().uuid(),
         content: z.string().min(1).optional(),
+        spec: z.object({}).passthrough().optional().describe("New content for a 'spec' artifact as an object, same shape as create_artifact's `spec`. Use instead of `content`."),
         title: z.string().min(1).max(200).optional(),
         description: z.string().max(2000).optional(),
         visibility: visibilitySchema.optional(),
@@ -295,10 +317,16 @@ function createMcpServer(
         lockAppearance: z.boolean().optional().describe(lockDesc),
       },
     },
-    async ({ id, content, title, description, visibility, message, ifMatchContentHash, lifetime, theme, width, font, lockAppearance }): Promise<CallToolResult> => {
+    async ({ id, content: contentText, spec, title, description, visibility, message, ifMatchContentHash, lifetime, theme, width, font, lockAppearance }): Promise<CallToolResult> => {
       if (!requiresScope(identity, "artifacts:write")) return toolError("Missing scope: artifacts:write");
       const artifact = await getArtifact(db, id);
       if (!artifact) return toolError("Artifact not found");
+      let content = contentText;
+      if (spec !== undefined) {
+        const body = artifactBody(artifact.kind, contentText, spec);
+        if (!body.ok) return toolError(body.error);
+        content = body.content;
+      }
       const access = await resolveAccessForIdentity(db, identity, artifact);
       if (!access.write) return toolError("Forbidden: no write access to this artifact");
 

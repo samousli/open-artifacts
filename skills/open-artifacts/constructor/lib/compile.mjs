@@ -2570,6 +2570,26 @@ ${afterMain ? afterMain + '\n' : ''}${bodyScriptTags ? bodyScriptTags + '\n' : '
 // ─── Public API ───────────────────────────────────────────────────────────────
 
 /** Parses spec text. A leading `{` or `format: 'json'` means JSON, anything else is YAML. */
+/**
+ * The block vocabulary, for generating schemas from the same table the validator uses. Per type: its
+ * own canonical fields (the common ones are in `commonFields`), the fields holding child block arrays,
+ * and, for blocks that take `items`, the item fields and whether items carry child `blocks`.
+ */
+export function blockCatalog() {
+  return {
+    commonFields: [...COMMON_FIELDS],
+    widths: [...WIDTHS],
+    hides: [...HIDES],
+    blocks: Object.entries(BLOCK_DEFINITIONS).map(([type, def]) => ({
+      type,
+      fields: def.canonical.filter((f) => f !== 'type' && !COMMON_FIELDS.includes(f)),
+      blockFields: CHILD_SPEC[type]?.own ?? [],
+      itemFields: def.itemCanonical ?? null,
+      itemsHaveBlocks: CHILD_SPEC[type]?.items === true,
+    })),
+  };
+}
+
 export function parseSpecText(text, { yaml } = {}, { format } = {}) {
   const isJson = format === 'json' || String(text).trim().startsWith('{');
   if (isJson) {

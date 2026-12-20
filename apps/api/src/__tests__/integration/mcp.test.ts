@@ -319,4 +319,53 @@ describe("MCP server", () => {
 
     await client.close();
   });
+
+  it("publishes a block page from a structured spec and advertises the block vocabulary", async () => {
+    const app = buildTestApp();
+    const { orgId, sessionCookie } = await registerAndLogin(app);
+    const apiKey = await issueKey(app, orgId, sessionCookie, ["artifacts:read", "artifacts:write"]);
+    const client = await connectClient(await startServer(), apiKey);
+
+    const { tools } = await client.listTools();
+    const create = tools.find((t) => t.name === "create_artifact")!;
+    const advertised = JSON.stringify(create.inputSchema);
+    for (const type of ["hero", "kpi-row", "tabs", "chart-bar"]) expect(advertised).toContain(`"const":"${type}"`);
+    expect(advertised).not.toContain('"const":"markdown-file"');
+
+    const spec = {
+      title: "Structured",
+      blocks: [
+        { type: "hero", title: "Quarter" },
+        { type: "tabs", items: [{ label: "One", blocks: [{ type: "text-section", body: "nested" }] }] },
+      ],
+    };
+    const created = toolJson(await client.callTool({ name: "create_artifact", arguments: { title: "Structured", spec } }));
+    expect(created.url).toMatch(/\/s\/structured-/);
+    const fetched = toolJson(await client.callTool({ name: "get_artifact", arguments: { id: created.id } }));
+    expect(fetched.kind).toBe("spec");
+    expect(JSON.parse(fetched.content)).toEqual(spec);
+
+    const embed = await app.request(`/embed/${created.url.split("/s/")[1]}`);
+    expect(await embed.text()).toContain("nested");
+
+    const updated = toolJson(
+      await client.callTool({ name: "update_artifact", arguments: { id: created.id, spec: { ...spec, blocks: [{ type: "hero", title: "v2" }] } } }),
+    );
+    expect(updated.newVersionNo).toBe(2);
+
+    const unknownType = await client.callTool({ name: "create_artifact", arguments: { title: "x", spec: { title: "x", blocks: [{ type: "herro" }] } } });
+    expect(unknownType.isError).toBe(true);
+    expect(JSON.stringify(unknownType.content)).toContain("hero");
+
+    const invalid = await client.callTool({ name: "create_artifact", arguments: { title: "x", spec: { title: "x", blocks: [{ type: "kpi-row", items: [] }] } } });
+    expect(invalid.isError).toBe(true);
+    expect(JSON.stringify(invalid.content)).toContain("invalid_spec");
+
+    const both = await client.callTool({ name: "create_artifact", arguments: { title: "x", kind: "spec", content: "title: x", spec } });
+    expect(both.isError).toBe(true);
+    const htmlSpec = await client.callTool({ name: "update_artifact", arguments: { id: (toolJson(await client.callTool({ name: "create_artifact", arguments: { title: "h", kind: "html", content: "<p>h</p>" } }))).id, spec } });
+    expect(htmlSpec.isError).toBe(true);
+
+    await client.close();
+  });
 });

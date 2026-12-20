@@ -541,6 +541,10 @@ HTTP) with the same API key as a Bearer token, and use its tools instead of shel
 `create_artifact`/`update_artifact` take an optional `lifetime` argument (minutes, or a duration
 like `"12h"`/`"7d"`) mirroring `oa push --lifetime`; omit it to get the team's default/maximum.
 
+For a block page, pass `spec` (an object: `title`, `blocks: [...]`) instead of `kind` + `content`.
+The `create_artifact` input schema lists every block type and its fields, so the call is checked
+before it is sent. The server renders it, and `update_artifact` takes a new `spec` the same way.
+
 **Uploading a file is not available over MCP** (it's a binary/multipart operation; MCP tool calls
 here are JSON-only) — `get_storage_quota` still lets you check remaining quota before deciding
 whether an upload would be worth doing, and `list_artifact_files`/`delete_artifact_file` manage
