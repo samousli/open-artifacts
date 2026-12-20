@@ -1,0 +1,39 @@
+# Gitea Actions (NAS runner "nas-dind"): unit tests, build the image, push it to the Gitea registry, ask Arcane to
+# redeploy the open-artifacts stack. Repo secrets: REGISTRY_TOKEN (write:package), ARCANE_WEBHOOK (trigger URL).
+# Source values: /mnt/ssds/data/docker/secrets/open-artifacts/ on the NAS. A missing webhook fails the run:
+# green must mean "deployed". Arcane pulls with its own registry credentials (Settings -> Container Registries).
+name: build-deploy
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**/*.md", "docs/**", "apps/landing/**"]
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: corepack enable && pnpm install --frozen-lockfile
+      - run: pnpm --filter @open-artifacts/shared build && pnpm -r typecheck
+      - run: pnpm --filter @open-artifacts/shared test && pnpm --filter @open-artifacts/api test && pnpm --filter @open-artifacts/constructor test
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      IMG: git.ts.sah.codes/${{ github.repository_owner }}/open-artifacts
+    steps:
+      - uses: actions/checkout@v4
+      - name: Login to Gitea registry
+        run: echo "${{ secrets.REGISTRY_TOKEN }}" | docker login git.ts.sah.codes -u "${{ github.repository_owner }}" --password-stdin
+      - name: Build and push
+        run: |
+          TAG=${GITHUB_SHA::7}
+          docker build -f docker/Dockerfile -t "$IMG:$TAG" .
+          for attempt in 1 2 3; do docker push "$IMG:$TAG" && break; [ "$attempt" = 3 ] && exit 1; sleep 15; done
+          docker tag "$IMG:$TAG" "$IMG:latest" && docker push "$IMG:latest"
+      - name: Redeploy via Arcane
+        env:
+          HOOK: ${{ secrets.ARCANE_WEBHOOK }}
+        run: |
+          [ -n "$HOOK" ] || { echo "::error::webhook secret missing: pushed but NOT deployed"; exit 1; }
+          curl -fsS --retry 12 --retry-delay 10 --retry-connrefused -X POST "$HOOK"
