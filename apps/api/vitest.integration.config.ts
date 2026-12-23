@@ -9,6 +9,8 @@ export default defineConfig({
     environment: "node",
     include: ["src/__tests__/integration/**/*.test.ts"],
     testTimeout: 15000,
+    // resetDb truncates every table and checks the bucket; on the shared NAS CI runner that can take over 10s.
+    hookTimeout: 30000,
     // Integration tests share one Postgres instance; running them serially avoids cross-test
     // interference from truncation-based cleanup racing with parallel workers.
     fileParallelism: false,

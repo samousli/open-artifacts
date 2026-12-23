@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buildTestApp, extractCookie, registerAndLogin, resetDb } from "./helpers.js";
 
 beforeEach(resetDb);
@@ -256,9 +256,12 @@ describe("GET /embed/:token — view counting", () => {
     await app.request(`/embed/${share.token}`, { headers: { Cookie: `oa_session=${owner.sessionCookie}` } });
     await app.request(`/embed/${share.token}`);
 
-    const sharesRes = await app.request(`/api/v1/artifacts/${artifactId}/shares`, { headers: authedHeaders(owner.sessionCookie) });
-    const { shares } = (await sharesRes.json()) as { shares: { token: string; viewCount: number }[] };
-    expect(shares.find((s) => s.token === share.token)!.viewCount).toBe(1);
+    // The view counter is bumped after the response is sent, so wait for it rather than racing it.
+    await vi.waitFor(async () => {
+      const sharesRes = await app.request(`/api/v1/artifacts/${artifactId}/shares`, { headers: authedHeaders(owner.sessionCookie) });
+      const { shares } = (await sharesRes.json()) as { shares: { token: string; viewCount: number }[] };
+      expect(shares.find((s) => s.token === share.token)!.viewCount).toBe(1);
+    });
   });
 });
 

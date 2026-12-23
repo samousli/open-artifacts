@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { auditLog, shares, users } from "../../db/schema.js";
 import { buildTestApp, extractCookie, getTestDb, registerAndLogin, resetDb } from "./helpers.js";
@@ -85,9 +85,12 @@ describe("sharing", () => {
     expect(embedRes.headers.get("content-security-policy")).toContain("default-src 'none'");
     expect(embedRes.headers.get("content-security-policy")).toContain("connect-src 'none'");
 
-    const sharesListRes = await app.request(`/api/v1/artifacts/${artifactId}/shares`, { headers: authedHeaders(sessionCookie) });
-    const { shares } = (await sharesListRes.json()) as { shares: { token: string; viewCount: number }[] };
-    expect(shares.find((s) => s.token === share.token)!.viewCount).toBe(1);
+    // The view counter is bumped after the response is sent, so wait for it rather than racing it.
+    await vi.waitFor(async () => {
+      const sharesListRes = await app.request(`/api/v1/artifacts/${artifactId}/shares`, { headers: authedHeaders(sessionCookie) });
+      const { shares } = (await sharesListRes.json()) as { shares: { token: string; viewCount: number }[] };
+      expect(shares.find((s) => s.token === share.token)!.viewCount).toBe(1);
+    });
   });
 
   it("counts a manager's own view separately, without inflating the audience-facing viewCount", async () => {
@@ -237,9 +240,12 @@ describe("sharing", () => {
         expect(await embedRes.text()).toContain("team content");
       }
 
-      const sharesListRes = await app.request(`/api/v1/artifacts/${artifactId}/shares`, { headers: authedHeaders(owner.sessionCookie) });
-      const { shares } = (await sharesListRes.json()) as { shares: { token: string; viewCount: number }[] };
-      expect(shares.find((s) => s.token === share.token)!.viewCount).toBe(2);
+      // The view counter is bumped after the response is sent, so wait for it rather than racing it.
+      await vi.waitFor(async () => {
+        const sharesListRes = await app.request(`/api/v1/artifacts/${artifactId}/shares`, { headers: authedHeaders(owner.sessionCookie) });
+        const { shares } = (await sharesListRes.json()) as { shares: { token: string; viewCount: number }[] };
+        expect(shares.find((s) => s.token === share.token)!.viewCount).toBe(2);
+      });
     });
 
     it("400s an unlock attempt on a non-password share", async () => {
