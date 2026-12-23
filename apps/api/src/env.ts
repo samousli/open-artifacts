@@ -31,6 +31,20 @@ const envSchema = z.object({
   STORAGE_MAX_FILE_BYTES: z.coerce.number().int().positive().default(25 * 1024 * 1024),
   /** How often the storage GC sweeper drains queued object deletions. 0 disables it — queued rows just pile up until it's turned back on. */
   STORAGE_GC_INTERVAL_MINUTES: z.coerce.number().int().nonnegative().default(5),
+
+  // Sign-in by a header an authenticating reverse proxy sets (Authelia `Remote-Email`, Tailscale
+  // serve `Tailscale-User-Login`). Off unless PROXY_AUTH_EMAIL_HEADER is set. The header is believed
+  // only on connections whose peer address is in PROXY_AUTH_TRUSTED_PROXIES (IPs or CIDRs), so the
+  // proxy must be the only way to reach the app and must overwrite the header on every request.
+  PROXY_AUTH_EMAIL_HEADER: z.string().min(1).optional(),
+  PROXY_AUTH_NAME_HEADER: z.string().min(1).optional(),
+  PROXY_AUTH_TRUSTED_PROXIES: z.string().optional(),
+  /** Create an account for a proxy-authenticated email that has none. Off: unknown emails stay signed out. */
+  PROXY_AUTH_AUTO_CREATE: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
+}).superRefine((env, ctx) => {
+  if (env.PROXY_AUTH_EMAIL_HEADER && !env.PROXY_AUTH_TRUSTED_PROXIES?.trim()) {
+    ctx.addIssue({ code: "custom", path: ["PROXY_AUTH_TRUSTED_PROXIES"], message: "required when PROXY_AUTH_EMAIL_HEADER is set" });
+  }
 });
 
 export type Env = z.infer<typeof envSchema>;

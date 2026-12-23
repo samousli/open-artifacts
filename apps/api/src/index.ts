@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { loadEnv } from "./env.js";
 import { createDb } from "./db/client.js";
 import { createApp } from "./app.js";
+import { proxyAuthConfig } from "./services/proxy-auth.js";
 import { users } from "./db/schema.js";
 import { registerUser } from "./services/users.js";
 import { purgeExpiredArtifacts, startRetentionSweeper } from "./services/retention.js";
@@ -25,6 +26,8 @@ async function seedSuperadmin(db: ReturnType<typeof createDb>, env: ReturnType<t
 
 async function main() {
   const env = loadEnv();
+  // Fails at startup, not on the first request, when the trusted-proxy list is malformed.
+  proxyAuthConfig(env);
   const db = createDb(env.DATABASE_URL);
   await seedSuperadmin(db, env);
 

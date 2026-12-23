@@ -4,11 +4,12 @@ import { getCookie } from "hono/cookie";
 import type { AppBindings, AppVariables, Identity } from "../types.js";
 import { getSessionWithUser } from "../services/users.js";
 import { verifyApiKeyToken } from "../services/agents.js";
+import { resolveProxyIdentity } from "../services/proxy-auth.js";
 
 export const SESSION_COOKIE_NAME = "oa_session";
 
 /**
- * Resolves an identity from either a Bearer API key or a session cookie, without touching
+ * Resolves an identity from a Bearer API key, a trusted proxy's user header, or a session cookie, without touching
  * context state — the body of `resolveIdentity` below, factored out so routes that need identity
  * only conditionally (e.g. a `team`-mode share on `/s/:token`) can call it directly instead of
  * paying for it as middleware on every request. Never throws.
@@ -23,6 +24,10 @@ export async function resolveIdentityFromRequest(c: Context<AppBindings>): Promi
     if (result.ok) return { identity: result.identity };
     return { identity: null, apiKeyError: result.error };
   }
+
+  // Before the cookie: when a trusted proxy names the user, it is the authority on who is browsing.
+  const proxied = await resolveProxyIdentity(c);
+  if (proxied) return { identity: proxied };
 
   const sessionId = getCookie(c, SESSION_COOKIE_NAME);
   if (sessionId) {
