@@ -32,7 +32,8 @@ jobs:
       TEST_S3_ENDPOINT: http://rustfs:9000
     steps:
       - uses: actions/checkout@v4
-      - run: corepack enable && pnpm install --frozen-lockfile
+      # pnpm occasionally hits EAGAIN copying from its store on the NAS runner; a retry clears it.
+      - run: corepack enable && for i in 1 2 3; do pnpm install --frozen-lockfile && break; [ "$i" = 3 ] && exit 1; sleep 5; done
       - run: pnpm --filter @open-artifacts/shared build && pnpm -r typecheck
       - run: pnpm --filter @open-artifacts/shared test && pnpm --filter @open-artifacts/api test && pnpm --filter @open-artifacts/constructor test
       - name: Integration tests (Postgres + RustFS services)
