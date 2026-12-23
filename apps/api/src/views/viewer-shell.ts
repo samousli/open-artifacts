@@ -1,4 +1,4 @@
-import { ARTIFACT_WIDTHS, listArtifactThemes, type ArtifactKind, type ShareMode } from "@open-artifacts/shared";
+import { ARTIFACT_WIDTHS, EMBED_SANDBOX, listArtifactThemes, type ArtifactKind, type ShareMode } from "@open-artifacts/shared";
 import { escapeHtml, truncate } from "../services/html.js";
 import { VIEWER_CSS } from "./viewer-styles.js";
 import { VIEWER_STRINGS, type ViewerStrings } from "./viewer-i18n.js";
@@ -459,7 +459,7 @@ function documentShell(opts: { title: string; nonce: string; bodyClass?: string;
   return `<!doctype html><html lang="${VIEWER_STRINGS.htmlLang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>${opts.title}</title><style nonce="${opts.nonce}">${VIEWER_CSS}</style><script nonce="${opts.nonce}">${HEAD_BOOT_SCRIPT}</script>${opts.headExtra ?? ""}</head><body${opts.bodyClass ? ` class="${opts.bodyClass}"` : ""}>${opts.body}</body></html>`;
 }
 
-const FRAME_SANDBOX = "allow-scripts allow-forms allow-popups allow-modals allow-downloads";
+const FRAME_SANDBOX = EMBED_SANDBOX;
 
 /**
  * With the style picker on, the iframe is deliberately emitted WITHOUT `src`: the panel script sets

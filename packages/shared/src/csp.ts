@@ -36,9 +36,16 @@ export function buildEmbedCsp(opts: EmbedCspOptions): string {
     ...(opts.assetOrigin ? [`media-src ${opts.assetOrigin}`] : []),
     "connect-src 'none'",
     `frame-ancestors ${opts.frameAncestor}`,
+    // The same flags as the viewer's iframe, so the page is sandboxed even when opened on its own:
+    // without this, a top-level load runs the artifact's scripts as the app's own origin, where a
+    // form it submits carries the viewer's Lax session cookie. Inside the iframe the two intersect.
+    `sandbox ${EMBED_SANDBOX}`,
   ];
   return directives.join("; ");
 }
+
+/** Sandbox flags for artifact content, as an iframe `sandbox` attribute and a CSP `sandbox` directive. Never `allow-same-origin`. */
+export const EMBED_SANDBOX = "allow-scripts allow-forms allow-popups allow-modals allow-downloads";
 
 export interface ViewerShellCspOptions {
   /** Per-response nonce authorizing the shell's own inline `<style>`/`<script>` — never reused across responses. */

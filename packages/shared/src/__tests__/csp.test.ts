@@ -28,6 +28,13 @@ describe("buildEmbedCsp", () => {
     expect(csp).toContain("frame-ancestors https://app.example.com");
   });
 
+  it("sandboxes the page itself, without allow-same-origin, so a top-level load gets an opaque origin too", () => {
+    const csp = buildEmbedCsp({ ownOrigins: [], scriptAllowlist: [], frameAncestor: "https://app.example.com" });
+    const sandbox = csp.split("; ").find((d) => d.startsWith("sandbox "));
+    expect(sandbox).toBe("sandbox allow-scripts allow-forms allow-popups allow-modals allow-downloads");
+    expect(sandbox).not.toContain("allow-same-origin");
+  });
+
   it("omits media-src and leaves img-src/font-src untouched when no asset origin is given", () => {
     const csp = buildEmbedCsp({ ownOrigins: [], scriptAllowlist: [], frameAncestor: "https://app.example.com" });
     expect(csp).not.toContain("media-src");
