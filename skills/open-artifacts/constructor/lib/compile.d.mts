@@ -26,6 +26,8 @@ export interface CompileOptions {
   width?: string;
   /** Script URLs that replace the CDN defaults. */
   libs?: Partial<Record<"chartjs" | "mermaid" | "hljs", string>>;
+  /** Values for `{ $dataset: name }` references in the blocks. A reference to a missing name is a compile error. */
+  datasets?: Record<string, unknown>;
   strict?: boolean;
   lenient?: boolean;
 }
@@ -73,5 +75,6 @@ export interface BlockCatalog {
 }
 
 export function blockCatalog(): BlockCatalog;
+export function bindDatasets<S>(spec: S, datasets?: Record<string, unknown>): { spec: S; errors: string[]; used: string[] };
 /** Canonical block types and child-list field names, in place, as the compiler resolves them. */
 export function canonicalizeStructure<T>(blocks: T): T;

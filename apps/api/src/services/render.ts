@@ -3,7 +3,7 @@ import MarkdownIt from "markdown-it";
 import { buildFontCss, buildThemeCss, buildWidthCss, type ArtifactKind, type ArtifactFontId, type ArtifactScheme, type ArtifactThemeId, type ArtifactWidth } from "@open-artifacts/shared";
 import { escapeHtml } from "./html.js";
 import { ARTIFACT_BASE_CSS, ARTIFACT_SVG_CSS } from "../views/artifact-styles.js";
-import { compileSpecContent } from "./spec.js";
+import { compileSpecContent, type Datasets } from "./spec.js";
 import { vendorUrls } from "../routes/vendor.js";
 
 const md = new MarkdownIt({ html: false, linkify: true, breaks: true });
@@ -148,7 +148,8 @@ function themeHtml(html: string, a: RenderAppearance): string {
   return doctype ? doctype[0] + tag + html.slice(doctype[0].length) : tag + html;
 }
 
-export function renderArtifactHtml(kind: ArtifactKind, content: string, appearance?: RenderAppearance): string {
+/** `datasets` feeds a spec page's `{ $dataset: name }` references; other kinds ignore it. */
+export function renderArtifactHtml(kind: ArtifactKind, content: string, appearance?: RenderAppearance, datasets?: Datasets): string {
   switch (kind) {
     case "html":
       return appearance ? themeHtml(content, appearance) : content;
@@ -165,7 +166,7 @@ export function renderArtifactHtml(kind: ArtifactKind, content: string, appearan
       return wrapDocument(`<div class="oa-svg-card">${safeSvg}</div>`, ARTIFACT_SVG_CSS, appearance);
     }
     case "spec": {
-      const compiled = compileSpecContent(content);
+      const compiled = compileSpecContent(content, datasets);
       if (!compiled.ok) {
         return wrapDocument(`<pre>${escapeHtml(compiled.errors.join("\n"))}</pre>`, ARTIFACT_BASE_CSS, appearance, "oa-doc");
       }

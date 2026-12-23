@@ -535,7 +535,7 @@ Read these files if you hit a case the quick-start above doesn't cover.
 The instance also runs an MCP server directly — no CLI needed. Connect to `<server>/mcp` (Streamable
 HTTP) with the same API key as a Bearer token, and use its tools instead of shelling out to `oa`:
 `whoami`, `list_orgs`, `list_artifacts`, `get_artifact`, `create_artifact`, `update_artifact`,
-`patch_spec`, `delete_artifact`, `get_storage_quota`, `list_artifact_files`, `delete_artifact_file`,
+`patch_spec`, `set_dataset`, `delete_artifact`, `get_storage_quota`, `list_artifact_files`, `delete_artifact_file`,
 `create_share`, `list_shares`, `revoke_share`. Same scopes, same error semantics as the table above
 — just called as MCP tools rather than CLI commands.
 `create_artifact`/`update_artifact` take an optional `lifetime` argument (minutes, or a duration
@@ -551,6 +551,15 @@ title. Then send ops that target a block by its `id` or its path: `merge` (set f
 removes one), `replace`, `remove`, `insert` and `move` (with exactly one of `before`, `after` or
 `into` a block list). All ops in one call make one new version. Over REST the same body goes to
 `PATCH /api/v1/artifacts/:id/spec`, with `If-Match: <contentHash>` to refuse a stale edit.
+
+For numbers that change, keep them out of the blocks. Pass `datasets` (an object of named JSON
+values) to `create_artifact`, and in any block field write `{ "$dataset": "sales", "path": "series" }`
+(`path` is optional, dot-separated, e.g. `rows.0`). Then `set_dataset` (`id`, `name`, `data`; `null`
+deletes) changes what every viewer sees without a new version. A change that would break the page,
+such as deleting a dataset still in use or data a block can't draw, is refused with the compiler's
+errors. Over REST: `PUT`/`DELETE /api/v1/artifacts/:id/datasets/:name` with `{ "data": ... }`, and
+`GET /api/v1/artifacts/:id/datasets?data=1` to read them. Datasets live on the server only, so a page
+that uses them can't be built locally with `build.mjs`.
 
 **Uploading a file is not available over MCP** (it's a binary/multipart operation; MCP tool calls
 here are JSON-only) — `get_storage_quota` still lets you check remaining quota before deciding

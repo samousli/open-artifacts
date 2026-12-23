@@ -27,6 +27,7 @@ import {
 import { specOpSchema } from "../services/spec-patch.js";
 import { z } from "zod";
 import { renderArtifactHtml } from "../services/render.js";
+import { DatasetError, listDatasetSummaries, loadDatasets, setDataset } from "../services/datasets.js";
 import { resolveArtifactAppearance } from "../services/artifact-appearance.js";
 import { recordAudit } from "../services/audit.js";
 import { actingUserId } from "../services/identity.js";
@@ -104,6 +105,7 @@ artifactRoutes.post("/artifacts", requireAuth, async (c) => {
     if (share) await recordAudit(db, { orgId, identity, action: "share.create", targetType: "share", targetId: share.id, meta: { mode: share.mode } });
     return c.json({ artifact, currentVersion: version.versionNo, share }, 201);
   } catch (err) {
+    if (err instanceof DatasetError) return c.json({ error: { code: "invalid_dataset", message: err.message } }, 400);
     if (err instanceof ArtifactTooLargeError) return c.json({ error: { code: "artifact_too_large", message: err.message } }, 413);
     if (err instanceof InvalidSpecError) return c.json({ error: { code: "invalid_spec", message: err.message, errors: err.errors } }, 400);
     if (err instanceof QuotaExceededError) return quotaExceededResponse(c, err);
@@ -166,7 +168,8 @@ artifactRoutes.get("/artifacts/:id/preview", requireAuth, async (c) => {
   c.header("Content-Security-Policy", buildEmbedCsp({ ownOrigins: ownOrigins(env), scriptAllowlist: settings.cdnAllowlist, frameAncestor: env.APP_ORIGIN, assetOrigin }));
   c.header("X-Content-Type-Options", "nosniff");
   c.header("Referrer-Policy", "no-referrer");
-  return c.html(renderArtifactHtml(artifact.kind, version.content, await resolveArtifactAppearance(db, artifact, settings)));
+  const datasets = artifact.kind === "spec" ? await loadDatasets(db, artifact.id) : undefined;
+  return c.html(renderArtifactHtml(artifact.kind, version.content, await resolveArtifactAppearance(db, artifact, settings), datasets));
 });
 
 artifactRoutes.patch("/artifacts/:id", requireAuth, async (c) => {
@@ -246,6 +249,48 @@ artifactRoutes.patch("/artifacts/:id/spec", requireAuth, async (c) => {
     throw err;
   }
 });
+
+// A spec page's datasets: replaced in place, never versioned, so new data needs no new version.
+artifactRoutes.get("/artifacts/:id/datasets", requireAuth, async (c) => {
+  const identity = c.get("identity")!;
+  const db = c.get("db");
+  const artifact = await getArtifact(db, c.req.param("id"));
+  if (!artifact) return c.json({ error: { code: "not_found" } }, 404);
+  const access = await resolveAccessForIdentity(db, identity, artifact);
+  if (!access.read) return c.json({ error: { code: "forbidden" } }, 403);
+  const withData = c.req.query("data") === "1";
+  const datasets = withData ? await loadDatasets(db, artifact.id) : undefined;
+  const summaries = await listDatasetSummaries(db, artifact.id);
+  return c.json({ datasets: summaries.map((s) => (datasets ? { ...s, data: datasets[s.name] } : s)) });
+});
+
+async function writeDataset(c: Context<AppBindings>, data: unknown) {
+  const identity = c.get("identity")!;
+  if (!requiresScope(identity, "artifacts:write")) return c.json({ error: { code: "forbidden", message: "Missing scope artifacts:write" } }, 403);
+  const db = c.get("db");
+  const artifact = await getArtifact(db, c.req.param("id")!);
+  if (!artifact) return c.json({ error: { code: "not_found" } }, 404);
+  const access = await resolveAccessForIdentity(db, identity, artifact);
+  if (!access.write) return c.json({ error: { code: "forbidden" } }, 403);
+  try {
+    const ceilings = await resolveArtifactCeilings(db, c.get("env"), artifact.orgId);
+    const result = await setDataset(db, artifact, { name: c.req.param("name")!, data, identity, maxArtifactSizeBytes: ceilings.maxArtifactSizeBytes });
+    await recordAudit(db, { orgId: artifact.orgId, identity, action: "artifact.update", targetType: "artifact", targetId: artifact.id, meta: { dataset: result.name } });
+    return c.json(result);
+  } catch (err) {
+    if (err instanceof DatasetError) return c.json({ error: { code: "invalid_dataset", message: err.message } }, 400);
+    if (err instanceof InvalidSpecError) return c.json({ error: { code: "invalid_spec", message: err.message, errors: err.errors } }, 400);
+    throw err;
+  }
+}
+
+artifactRoutes.put("/artifacts/:id/datasets/:name", requireAuth, async (c) => {
+  const body = z.object({ data: z.unknown().refine((v) => v !== undefined && v !== null, "data is required") }).safeParse(await c.req.json().catch(() => ({})));
+  if (!body.success) return c.json({ error: { code: "invalid_input", message: body.error.message } }, 400);
+  return writeDataset(c, body.data.data);
+});
+
+artifactRoutes.delete("/artifacts/:id/datasets/:name", requireAuth, (c) => writeDataset(c, null));
 
 artifactRoutes.delete("/artifacts/:id", requireAuth, async (c) => {
   const identity = c.get("identity")!;

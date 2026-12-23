@@ -23,7 +23,7 @@ async function setup() {
       headers: headers(sessionCookie),
       body: JSON.stringify({ title: "Spec", kind: "spec", content, visibility: "private" }),
     });
-  return { app, sessionCookie, post };
+  return { app, sessionCookie, post, orgId };
 }
 
 describe("spec artifacts", () => {
@@ -115,5 +115,42 @@ describe("spec artifacts", () => {
     expect(((await bad.json()) as { error: { code: string } }).error.code).toBe("invalid_patch");
     const malformed = await patch({ ops: [{ op: "explode" }] });
     expect(malformed.status).toBe(400);
+  });
+
+  it("stores datasets over REST, renders them, and refuses data the page can't draw", async () => {
+    const { app, sessionCookie, orgId } = await setup();
+    const created = await app.request(`/api/v1/artifacts?orgId=${orgId}`, {
+      method: "POST",
+      headers: headers(sessionCookie),
+      body: JSON.stringify({
+        title: "Data",
+        kind: "spec",
+        visibility: "private",
+        content: JSON.stringify({ title: "Data", blocks: [{ type: "kpi-row", items: { $dataset: "kpis" } }] }),
+        datasets: { kpis: [{ label: "Users", value: "3,333" }] },
+      }),
+    });
+    expect(created.status).toBe(201);
+    const { artifact } = (await created.json()) as { artifact: { id: string } };
+    const ds = (name: string, init: RequestInit) => app.request(`/api/v1/artifacts/${artifact.id}/datasets/${name}`, { headers: headers(sessionCookie), ...init });
+    const preview = async () => (await app.request(`/api/v1/artifacts/${artifact.id}/preview`, { headers: headers(sessionCookie) })).text();
+    expect(await preview()).toContain("3,333");
+
+    expect((await ds("kpis", { method: "PUT", body: JSON.stringify({ data: [{ label: "Users", value: "4,444" }] }) })).status).toBe(200);
+    expect(await preview()).toContain("4,444");
+
+    const undrawable = await ds("kpis", { method: "PUT", body: JSON.stringify({ data: [] }) });
+    expect(undrawable.status).toBe(400);
+    expect(((await undrawable.json()) as { error: { code: string } }).error.code).toBe("invalid_spec");
+    expect(await preview()).toContain("4,444");
+
+    expect((await ds("spare", { method: "PUT", body: JSON.stringify({ data: { a: 1 } }) })).status).toBe(200);
+    const list = (await (await app.request(`/api/v1/artifacts/${artifact.id}/datasets?data=1`, { headers: headers(sessionCookie) })).json()) as { datasets: { name: string; data: unknown }[] };
+    expect(list.datasets).toMatchObject([{ name: "kpis" }, { name: "spare", data: { a: 1 } }]);
+    expect((await ds("spare", { method: "DELETE" })).status).toBe(200);
+    expect((await ds("kpis", { method: "DELETE" })).status).toBe(400);
+
+    const versions = (await (await app.request(`/api/v1/artifacts/${artifact.id}/versions`, { headers: headers(sessionCookie) })).json()) as { versions: unknown[] };
+    expect(versions.versions).toHaveLength(1);
   });
 });

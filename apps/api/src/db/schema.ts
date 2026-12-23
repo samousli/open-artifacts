@@ -223,6 +223,23 @@ export const artifactVersions = pgTable("artifact_versions", {
 ]);
 
 /**
+ * Named data a spec page's blocks bind to with `{ $dataset: name }`. Attached to the artifact, not
+ * a version: replacing a dataset changes what every view renders without a new version, the same
+ * way files belong to the artifact. Deleted with it (cascade).
+ */
+export const artifactDatasets = pgTable("artifact_datasets", {
+  artifactId: uuid("artifact_id").notNull().references(() => artifacts.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  data: jsonb("data").notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  updatedByType: ownerTypeEnum("updated_by_type").notNull(),
+  updatedById: uuid("updated_by_id").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  primaryKey({ columns: [table.artifactId, table.name] }),
+]);
+
+/**
  * A file (image/attachment) uploaded to an S3-compatible bucket and attached to one artifact.
  * `artifactId` is NOT NULL with ON DELETE CASCADE on purpose — a file with no artifact must be
  * structurally impossible, not just a convention every call site has to remember. Attached to the

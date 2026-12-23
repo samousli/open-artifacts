@@ -128,3 +128,19 @@ describe("spec kind", () => {
     expect(isRestylable("spec", VALID)).toEqual({ theme: true, width: true });
   });
 });
+
+describe("compileSpecContent with datasets", () => {
+  const text = JSON.stringify({ title: "d", blocks: [{ type: "kpi-row", items: { $dataset: "k", path: "rows" } }] });
+
+  it("renders the dataset and keys the cache on it", () => {
+    const a = compileSpecContent(text, { k: { rows: [{ label: "A", value: "first-value" }] } });
+    const b = compileSpecContent(text, { k: { rows: [{ label: "A", value: "second-value" }] } });
+    expect(a.ok && a.html).toContain("first-value");
+    expect(b.ok && b.html).toContain("second-value");
+  });
+
+  it("names the block path of a reference that doesn't resolve", () => {
+    expect(compileSpecContent(text, {})).toMatchObject({ ok: false, errors: [expect.stringContaining('/blocks/0/items: dataset "k" is not defined')] });
+    expect(compileSpecContent(text, { k: {} })).toMatchObject({ ok: false, errors: [expect.stringContaining('has nothing at path "rows"')] });
+  });
+});

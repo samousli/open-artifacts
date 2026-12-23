@@ -23,26 +23,29 @@ export type SpecCompilation = { ok: true; html: string } | { ok: false; errors: 
 const CACHE_LIMIT = 200;
 const cache = new Map<string, string>();
 
-function compile(content: string): CompileResult | { ok: false; errors: string[] } {
+/** A spec page's datasets by name, as `{ $dataset: name }` references in its blocks see them. */
+export type Datasets = Record<string, unknown>;
+
+function compile(content: string, datasets: Datasets): CompileResult | { ok: false; errors: string[] } {
   const parsed = parseSpecText(content, deps);
   if (!parsed.ok) return { ok: false, errors: [parsed.message] };
   // No `io`: a spec that points at a local file is rejected rather than read from the server's disk.
-  return compileSpec(parsed.spec, { assets, deps, libs: vendorUrls });
+  return compileSpec(parsed.spec, { assets, deps, libs: vendorUrls, datasets });
 }
 
 /**
- * Compiles spec text to constructor HTML, memoised by content hash. The theme is applied afterwards
- * by `themeHtml`, so the key does not depend on the viewer's appearance.
+ * Compiles spec text with its datasets to constructor HTML, memoised by a hash of both. The theme
+ * is applied afterwards by `themeHtml`, so the key does not depend on the viewer's appearance.
  */
-export function compileSpecContent(content: string): SpecCompilation {
-  const key = computeContentHash(content);
+export function compileSpecContent(content: string, datasets: Datasets = {}): SpecCompilation {
+  const key = computeContentHash(`${content}\u0000${JSON.stringify(datasets)}`);
   const hit = cache.get(key);
   if (hit !== undefined) {
     cache.delete(key);
     cache.set(key, hit);
     return { ok: true, html: hit };
   }
-  const result = compile(content);
+  const result = compile(content, datasets);
   if (!result.ok) return { ok: false, errors: result.errors };
   cache.set(key, result.html);
   if (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value!);
@@ -50,8 +53,8 @@ export function compileSpecContent(content: string): SpecCompilation {
 }
 
 /** Throws `InvalidSpecError` unless the spec compiles; the compiled page is cached for the first view. */
-export function assertValidSpec(content: string): void {
-  const result = compileSpecContent(content);
+export function assertValidSpec(content: string, datasets: Datasets = {}): void {
+  const result = compileSpecContent(content, datasets);
   if (!result.ok) throw new InvalidSpecError(result.errors);
 }
 

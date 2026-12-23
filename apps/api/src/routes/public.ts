@@ -14,6 +14,7 @@ import { getShareByToken, incrementShareViewCount, checkShareAccess, listPublicA
 import { verifySecret } from "../services/crypto.js";
 import { getArtifactWithLiveness } from "../services/artifacts.js";
 import { renderArtifactHtml } from "../services/render.js";
+import { loadDatasets } from "../services/datasets.js";
 import { resolveArtifactAppearance } from "../services/artifact-appearance.js";
 import { isRestylable, type RenderAppearance } from "../services/render.js";
 import { recordArtifactView } from "../services/analytics.js";
@@ -228,7 +229,8 @@ publicRoutes.get("/embed/:token", async (c) => {
     if (isArtifactWidth(q.width)) appearance.width = q.width;
     if (isArtifactScheme(q.scheme)) appearance.scheme = q.scheme;
   }
-  return c.html(renderArtifactHtml(artifact.kind, resolved.version.content, appearance));
+  const datasets = artifact.kind === "spec" ? await loadDatasets(db, artifact.id) : undefined;
+  return c.html(renderArtifactHtml(artifact.kind, resolved.version.content, appearance, datasets));
 });
 
 /**

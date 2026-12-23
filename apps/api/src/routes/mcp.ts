@@ -33,6 +33,7 @@ import {
   SpecPatchError,
 } from "../services/artifacts.js";
 import { specOpSchema } from "../services/spec-patch.js";
+import { DatasetError, listDatasetSummaries, setDataset } from "../services/datasets.js";
 import { createDefaultShare, createShare, listSharesForArtifact, revokeShare } from "../services/shares.js";
 import { resolveArtifactCeilings, buildQuotaSnapshot } from "../services/quota.js";
 import { listFilesForArtifact, deleteFile } from "../services/artifact-files.js";
@@ -218,6 +219,7 @@ function createMcpServer(
         versionNo: version?.versionNo,
         contentHash: version?.contentHash,
         content: version?.content,
+        ...(artifact.kind === "spec" ? { datasets: await listDatasetSummaries(db, artifact.id) } : {}),
         expiresAt: artifact.expiresAt,
       });
     },
@@ -254,9 +256,13 @@ function createMcpServer(
         width: artifactWidthSchema.nullish().describe(widthDesc),
         font: artifactFontSchema.nullish().describe(fontDesc),
         lockAppearance: z.boolean().optional().describe(lockDesc),
+        datasets: z
+          .record(z.unknown())
+          .optional()
+          .describe('Spec pages only: named data. Any block field can be { "$dataset": "name", "path": "a.0.b" } (path optional) and renders that value; change it later with set_dataset, no new version'),
       },
     },
-    async ({ title, kind, content, spec, description, visibility, orgId, lifetime, theme, width, font, lockAppearance }): Promise<CallToolResult> => {
+    async ({ title, kind, content, spec, description, visibility, orgId, lifetime, theme, width, font, lockAppearance, datasets }): Promise<CallToolResult> => {
       if (!requiresScope(identity, "artifacts:write")) return toolError("Missing scope: artifacts:write");
       const body = artifactBody(kind, content, spec);
       if (!body.ok) return toolError(body.error);
@@ -279,6 +285,7 @@ function createMcpServer(
           width,
           font,
           lockAppearance,
+          datasets,
           ...ceilings,
         });
         await recordAudit(db, { orgId: resolved.orgId, identity, action: "artifact.create", targetType: "artifact", targetId: artifact.id });
@@ -286,6 +293,7 @@ function createMcpServer(
         if (share) await recordAudit(db, { orgId: resolved.orgId, identity, action: "share.create", targetType: "share", targetId: share.id, meta: { mode: share.mode } });
         return ok({ id: artifact.id, versionNo: version.versionNo, expiresAt: artifact.expiresAt, url: share?.url ?? null, shareMode: share?.mode ?? null });
       } catch (err) {
+        if (err instanceof DatasetError) return toolError(JSON.stringify({ code: "invalid_dataset", message: err.message }));
         if (err instanceof ArtifactTooLargeError) return toolError(err.message);
         if (err instanceof InvalidSpecError) return toolError(JSON.stringify({ code: "invalid_spec", message: err.message, errors: err.errors }));
         if (err instanceof QuotaExceededError) {
@@ -398,6 +406,39 @@ function createMcpServer(
         if (err instanceof QuotaExceededError) {
           return toolError(JSON.stringify({ code: "quota_exceeded", message: err.message, scope: err.scope, limitBytes: err.limitBytes, usedBytes: err.usedBytes }));
         }
+        throw err;
+      }
+    },
+  );
+
+  server.registerTool(
+    "set_dataset",
+    {
+      description:
+        "Replace one named dataset of a 'spec' page (data: null deletes it). Blocks that reference it with { \"$dataset\": name } show the new data on the next view; no new version is made. " +
+        "Refused, with the compiler's errors, if the current page would no longer render with it.",
+      annotations: WRITE,
+      inputSchema: {
+        id: z.string().uuid(),
+        name: z.string().min(1).max(64),
+        data: z.unknown().describe("Any JSON value; null deletes the dataset"),
+      },
+    },
+    async ({ id, name, data }): Promise<CallToolResult> => {
+      if (!requiresScope(identity, "artifacts:write")) return toolError("Missing scope: artifacts:write");
+      const artifact = await getArtifact(db, id);
+      if (!artifact) return toolError("Artifact not found");
+      const access = await resolveAccessForIdentity(db, identity, artifact);
+      if (!access.write) return toolError("Forbidden: no write access to this artifact");
+      if (data === undefined) return toolError("data is required (null deletes the dataset)");
+      try {
+        const ceilings = await resolveArtifactCeilings(db, env, artifact.orgId);
+        const result = await setDataset(db, artifact, { name, data, identity, maxArtifactSizeBytes: ceilings.maxArtifactSizeBytes });
+        await recordAudit(db, { orgId: artifact.orgId, identity, action: "artifact.update", targetType: "artifact", targetId: id, meta: { dataset: name } });
+        return ok({ id, ...result });
+      } catch (err) {
+        if (err instanceof DatasetError) return toolError(JSON.stringify({ code: "invalid_dataset", message: err.message }));
+        if (err instanceof InvalidSpecError) return toolError(JSON.stringify({ code: "invalid_spec", message: err.message, errors: err.errors }));
         throw err;
       }
     },

@@ -11,6 +11,9 @@ const blocks = z.array(block);
 // A fresh instance per field: a shared one is emitted as long `$ref` paths in the JSON Schema.
 const anyField = () => z.unknown().optional();
 
+// `{ $dataset: name }` stands in for any field value; the compiler substitutes the named dataset.
+const datasetRef = z.object({ $dataset: z.string(), path: z.string().optional() }).strict();
+
 function itemSchema(fields: string[], withBlocks: boolean) {
   return z.object(Object.fromEntries(fields.map((f) => [f, f === "blocks" && withBlocks ? blocks.optional() : anyField()]))).passthrough();
 }
@@ -24,7 +27,7 @@ const variants = catalog.blocks
         ...Object.fromEntries(
           b.fields.map((f) => {
             if (b.blockFields.includes(f)) return [f, blocks.optional()];
-            if (f === "items" && b.itemFields) return [f, z.array(itemSchema(b.itemFields, b.itemsHaveBlocks)).optional()];
+            if (f === "items" && b.itemFields) return [f, z.union([z.array(itemSchema(b.itemFields, b.itemsHaveBlocks)), datasetRef]).optional()];
             return [f, anyField()];
           }),
         ),

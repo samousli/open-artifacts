@@ -16,7 +16,9 @@ import { actorRef } from "./identity.js";
 import { liveArtifactWhere } from "./artifact-liveness.js";
 import { assertWithinQuota, getOrgUsageBytes, type EffectiveQuota } from "./quota.js";
 import { deleteAllFilesForArtifact } from "./artifact-files.js";
-import { assertValidSpec } from "./spec.js";
+import { assertValidSpec, type Datasets } from "./spec.js";
+import { DatasetError, assertDatasetLimits, insertDatasets, loadDatasets } from "./datasets.js";
+export { DatasetError } from "./datasets.js";
 import { patchSpecContent, type OutlineEntry, type SpecOp } from "./spec-patch.js";
 
 export { QuotaExceededError } from "./quota.js";
@@ -107,12 +109,18 @@ export interface CreateArtifactInput {
   maxArtifactSizeBytes: number;
   /** The effective org/artifact byte quotas (source + files), from `resolveQuotaForRequest`. */
   quota: EffectiveQuota;
+  /** Initial datasets for a spec page's `{ $dataset: name }` references. */
+  datasets?: Datasets;
 }
 
 export async function createArtifact(db: Database, input: CreateArtifactInput) {
   const sizeBytes = Buffer.byteLength(input.content, "utf8");
   if (sizeBytes > input.maxArtifactSizeBytes) throw new ArtifactTooLargeError(input.maxArtifactSizeBytes);
-  if (input.kind === "spec") assertValidSpec(input.content);
+  if (input.datasets !== undefined) {
+    if (input.kind !== "spec") throw new DatasetError(`only 'spec' artifacts have datasets; this one is '${input.kind}'`);
+    assertDatasetLimits(input.datasets, input.maxArtifactSizeBytes);
+  }
+  if (input.kind === "spec") assertValidSpec(input.content, input.datasets);
   await assertWithinQuota(db, { orgId: input.orgId, quota: input.quota, additionalBytes: sizeBytes });
 
   const owner = ownerFromIdentity(input.identity);
@@ -156,6 +164,7 @@ export async function createArtifact(db: Database, input: CreateArtifactInput) {
         createdById: owner.ownerId,
       })
       .returning();
+    if (input.datasets) await insertDatasets(tx, artifact!.id, input.datasets, input.identity);
 
     const [updated] = await tx
       .update(artifacts)
@@ -314,7 +323,7 @@ export async function updateArtifact(db: Database, artifactId: string, input: Up
       const { text, message, maxArtifactSizeBytes, quota } = input.content;
       const sizeBytes = Buffer.byteLength(text, "utf8");
       if (sizeBytes > maxArtifactSizeBytes) throw new ArtifactTooLargeError(maxArtifactSizeBytes);
-      if (artifact.kind === "spec") assertValidSpec(text);
+      if (artifact.kind === "spec") assertValidSpec(text, await loadDatasets(tx, artifact.id));
 
       // Exclude THIS artifact's own current source/files from both totals before adding the new
       // source size back in, so growing one artifact is never double-counted against itself.

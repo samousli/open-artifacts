@@ -2611,6 +2611,44 @@ export function canonicalizeStructure(blocks) {
   return blocks;
 }
 
+const isDatasetRef = (v) =>
+  !!v && typeof v === 'object' && !Array.isArray(v) && typeof v.$dataset === 'string' && Object.keys(v).every((k) => k === '$dataset' || k === 'path');
+
+/**
+ * Replaces every `{ $dataset: name, path?: "a.0.b" }` in the spec's blocks with a copy of that
+ * dataset (or the value at `path` inside it). Returns the bound spec, one error per reference
+ * that doesn't resolve, and the names referenced. The input spec is not modified.
+ */
+export function bindDatasets(spec, datasets = {}) {
+  const errors = [];
+  const used = new Set();
+  const defined = Object.keys(datasets);
+  const walk = (v, loc) => {
+    if (Array.isArray(v)) return v.map((x, i) => walk(x, `${loc}/${i}`));
+    if (!v || typeof v !== 'object') return v;
+    if (isDatasetRef(v)) {
+      const name = v.$dataset;
+      used.add(name);
+      if (!Object.hasOwn(datasets, name)) {
+        errors.push(`${loc}: dataset "${name}" is not defined (${defined.length ? `defined: ${defined.join(', ')}` : 'this page has no datasets'})`);
+        return v;
+      }
+      let out = datasets[name];
+      for (const seg of String(v.path ?? '').split('.').filter(Boolean)) {
+        if (!out || typeof out !== 'object' || !Object.hasOwn(out, seg)) {
+          errors.push(`${loc}: dataset "${name}" has nothing at path "${v.path}"`);
+          return v;
+        }
+        out = out[seg];
+      }
+      return structuredClone(out);
+    }
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x, `${loc}/${k}`)]));
+  };
+  const bound = spec && typeof spec === 'object' && Array.isArray(spec.blocks) ? { ...spec, blocks: walk(spec.blocks, '/blocks') } : spec;
+  return { spec: bound, errors, used: [...used] };
+}
+
 export function blockCatalog() {
   return {
     commonFields: [...COMMON_FIELDS],
@@ -2677,12 +2715,14 @@ const MAIN_WIDTHS = { narrow: 720, normal: 920, wide: 1200 };
  * fails the compile.
  */
 /** `libs` overrides the CDN script URLs, e.g. with copies the hosting server serves itself. */
-export function compileSpec(inputSpec, { assets, deps, io, theme, font, width, libs, strict = false, lenient = false }) {
+export function compileSpec(inputSpec, { assets, deps, io, theme, font, width, libs, datasets, strict = false, lenient = false }) {
   const lib = { ...CDN, ...libs };
   resetState(inputSpec && typeof inputSpec === 'object' ? inputSpec : {});
   const notices = [];
 
-  let spec = inputSpec;
+  const binding = bindDatasets(inputSpec, datasets);
+  if (binding.errors.length) return { ok: false, stage: 'validate', errors: binding.errors, warnings: [], notices };
+  let spec = binding.spec;
   if (!spec || typeof spec !== 'object') {
     const { report } = validateAndNormalizeSpec(spec, { strict, lenient });
     return { ok: false, stage: 'validate', errors: report.errors, warnings: [], notices };

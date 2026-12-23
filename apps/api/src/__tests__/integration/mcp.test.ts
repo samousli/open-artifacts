@@ -73,7 +73,7 @@ function toolJson(result: Awaited<ReturnType<Client["callTool"]>>): any {
 }
 
 describe("MCP server", () => {
-  it("lists all 14 tools and exercises the full publish/share flow", async () => {
+  it("lists all 15 tools and exercises the full publish/share flow", async () => {
     const app = buildTestApp();
     const { orgId, sessionCookie } = await registerAndLogin(app);
     const apiKey = await issueKey(app, orgId, sessionCookie, ["artifacts:read", "artifacts:write", "artifacts:delete", "shares:write"]);
@@ -91,6 +91,7 @@ describe("MCP server", () => {
         "create_artifact",
         "update_artifact",
         "patch_spec",
+        "set_dataset",
         "delete_artifact",
         "get_storage_quota",
         "list_artifact_files",
@@ -206,7 +207,7 @@ describe("MCP server", () => {
     await client.close();
 
     const readOnly = ["whoami", "list_orgs", "list_artifacts", "get_artifact", "get_storage_quota", "list_artifact_files", "list_shares"];
-    const write = ["create_artifact", "update_artifact", "patch_spec", "create_share"];
+    const write = ["create_artifact", "update_artifact", "patch_spec", "set_dataset", "create_share"];
     const destructive = ["delete_artifact", "delete_artifact_file", "revoke_share"];
 
     // Every registered tool must be classified here — adding a tool without deciding its hints fails this.
@@ -422,6 +423,51 @@ describe("MCP server", () => {
 
     const versions = await app.request(`/api/v1/artifacts/${created.id}/versions`, { headers: authedHeaders(sessionCookie) });
     expect(((await versions.json()) as { versions: unknown[] }).versions).toHaveLength(2);
+
+    await client.close();
+  });
+
+  it("binds blocks to datasets that change the live page without a new version", async () => {
+    const app = buildTestApp();
+    const { orgId, sessionCookie } = await registerAndLogin(app);
+    const apiKey = await issueKey(app, orgId, sessionCookie, ["artifacts:read", "artifacts:write"]);
+    const client = await connectClient(await startServer(), apiKey);
+
+    const spec = {
+      title: "Live",
+      blocks: [
+        { type: "chart-bar", title: "Sales", labels: { $dataset: "sales", path: "labels" }, datasets: { $dataset: "sales", path: "series" } },
+        { type: "kpi-row", items: { $dataset: "kpis" } },
+      ],
+    };
+    const datasets = {
+      sales: { labels: ["Q1", "Q2"], series: [{ label: "EU", data: [11, 12] }] },
+      kpis: [{ label: "Users", value: "1,111" }],
+    };
+    const created = toolJson(await client.callTool({ name: "create_artifact", arguments: { title: "Live", spec, datasets } }));
+    const embedUrl = `/embed/${created.url.split("/s/")[1]}`;
+    expect(await (await app.request(embedUrl)).text()).toContain("1,111");
+
+    const set = toolJson(await client.callTool({ name: "set_dataset", arguments: { id: created.id, name: "kpis", data: [{ label: "Users", value: "2,222" }] } }));
+    expect(set.datasets).toEqual(["kpis", "sales"]);
+    const html = await (await app.request(embedUrl)).text();
+    expect(html).toContain("2,222");
+    expect(html).not.toContain("1,111");
+
+    const fetched = toolJson(await client.callTool({ name: "get_artifact", arguments: { id: created.id } }));
+    expect(fetched.versionNo).toBe(1);
+    expect(fetched.datasets.map((d: { name: string }) => d.name)).toEqual(["kpis", "sales"]);
+
+    const inUse = await client.callTool({ name: "set_dataset", arguments: { id: created.id, name: "kpis", data: null } });
+    expect(inUse.isError).toBe(true);
+    expect(JSON.stringify(inUse.content)).toMatch(/invalid_spec.*kpis.*is not defined/);
+
+    const missing = await client.callTool({ name: "create_artifact", arguments: { title: "x", spec: { title: "x", blocks: [{ type: "kpi-row", items: { $dataset: "nope" } }] } } });
+    expect(missing.isError).toBe(true);
+    expect(JSON.stringify(missing.content)).toContain("/blocks/0/items");
+
+    const badName = await client.callTool({ name: "set_dataset", arguments: { id: created.id, name: "9bad", data: [] } });
+    expect(JSON.stringify(badName.content)).toContain("invalid_dataset");
 
     await client.close();
   });

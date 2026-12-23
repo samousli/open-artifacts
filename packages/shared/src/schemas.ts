@@ -42,6 +42,8 @@ export const createArtifactSchema = z.object({
   font: artifactFontSchema.nullish(),
   // true = viewers of a share link can't restyle the page (theme/width/scheme picker is hidden).
   lockAppearance: z.boolean().optional(),
+  // Spec pages only: named data that blocks reference with { "$dataset": "name" }.
+  datasets: z.record(z.unknown()).optional(),
 });
 export type CreateArtifactInput = z.infer<typeof createArtifactSchema>;
 
