@@ -90,4 +90,30 @@ describe("spec artifacts", () => {
     const preview = await (await app.request(`/api/v1/artifacts/${artifact.id}/preview`, { headers: headers(sessionCookie) })).text();
     expect(preview).toContain("Second version");
   });
+
+  it("patches one block over REST, keeps YAML, and refuses stale hashes and bad ops", async () => {
+    const { app, sessionCookie, post } = await setup();
+    const { artifact } = (await (await post(SPEC)).json()) as { artifact: { id: string } };
+    const patch = (body: unknown, extra: Record<string, string> = {}) =>
+      app.request(`/api/v1/artifacts/${artifact.id}/spec`, { method: "PATCH", headers: { ...headers(sessionCookie), ...extra }, body: JSON.stringify(body) });
+
+    const res = await patch({ ops: [{ op: "merge", target: "/blocks/1", fields: { items: [{ label: "Users", value: "2,000" }] } }], message: "new count" });
+    expect(res.status).toBe(200);
+    const result = (await res.json()) as { versionNo: number; contentHash: string; outline: { path: string; type: string }[] };
+    expect(result.versionNo).toBe(2);
+    expect(result.outline.map((o) => o.type)).toEqual(["hero", "kpi-row"]);
+
+    const preview = await (await app.request(`/api/v1/artifacts/${artifact.id}/preview`, { headers: headers(sessionCookie) })).text();
+    expect(preview).toContain("2,000");
+    const v2 = (await (await app.request(`/api/v1/artifacts/${artifact.id}/versions/2`, { headers: headers(sessionCookie) })).json()) as { content: string };
+    expect(v2.content).toMatch(/^title: Spec page/);
+
+    const stale = await patch({ ops: [{ op: "remove", target: "/blocks/0" }] }, { "If-Match": "not-the-hash" });
+    expect(stale.status).toBe(409);
+    const bad = await patch({ ops: [{ op: "insert", into: "/blocks/9", block: { type: "hero" } }] });
+    expect(bad.status).toBe(400);
+    expect(((await bad.json()) as { error: { code: string } }).error.code).toBe("invalid_patch");
+    const malformed = await patch({ ops: [{ op: "explode" }] });
+    expect(malformed.status).toBe(400);
+  });
 });

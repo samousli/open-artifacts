@@ -29,7 +29,10 @@ import {
   resolveAccessForIdentity,
   softDeleteArtifact,
   updateArtifact,
+  patchArtifactSpec,
+  SpecPatchError,
 } from "../services/artifacts.js";
+import { specOpSchema } from "../services/spec-patch.js";
 import { createDefaultShare, createShare, listSharesForArtifact, revokeShare } from "../services/shares.js";
 import { resolveArtifactCeilings, buildQuotaSnapshot } from "../services/quota.js";
 import { listFilesForArtifact, deleteFile } from "../services/artifact-files.js";
@@ -347,6 +350,53 @@ function createMcpServer(
         }
         if (err instanceof LifetimeExceedsMaxError) {
           return toolError(JSON.stringify({ code: "lifetime_exceeds_max", message: err.message, maxLifetimeMinutes: err.maxMinutes }));
+        }
+        throw err;
+      }
+    },
+  );
+
+  server.registerTool(
+    "patch_spec",
+    {
+      description:
+        "Edit blocks of a 'spec' artifact without resending the page. Ops run in order and make one new version. " +
+        "Target a block by its `id` or by path (/blocks/2/items/0/blocks/1). merge sets fields (null removes one); " +
+        "insert and move take exactly one of before, after, into (a block list path, optional index). " +
+        "Paths are resolved when each op runs, after earlier ops. Call with ops: [] to get the outline (every block's path, type, id, title).",
+      annotations: WRITE,
+      inputSchema: {
+        id: z.string().uuid(),
+        ops: z.array(specOpSchema).max(200),
+        message: z.string().max(500).optional().describe("Short version note"),
+        ifMatchContentHash: z.string().optional().describe("Fail instead of applying to a version other than this one"),
+      },
+    },
+    async ({ id, ops, message, ifMatchContentHash }): Promise<CallToolResult> => {
+      if (!requiresScope(identity, "artifacts:write")) return toolError("Missing scope: artifacts:write");
+      const artifact = await getArtifact(db, id);
+      if (!artifact) return toolError("Artifact not found");
+      const access = await resolveAccessForIdentity(db, identity, artifact);
+      if (!access.write) return toolError("Forbidden: no write access to this artifact");
+      try {
+        const ceilings = await resolveArtifactCeilings(db, env, artifact.orgId);
+        const result = await patchArtifactSpec(db, artifact, {
+          ops,
+          message,
+          identity,
+          ifMatchContentHash,
+          maxArtifactSizeBytes: ceilings.maxArtifactSizeBytes,
+          quota: ceilings.quota,
+        });
+        if (ops.length) await recordAudit(db, { orgId: artifact.orgId, identity, action: "artifact.update", targetType: "artifact", targetId: id });
+        return ok({ id, ...result });
+      } catch (err) {
+        if (err instanceof SpecPatchError) return toolError(JSON.stringify({ code: "invalid_patch", errors: err.errors }));
+        if (err instanceof VersionConflictError) return toolError(`Version conflict: ${err.message}. Call patch_spec with ops: [] to see the latest outline.`);
+        if (err instanceof ArtifactTooLargeError) return toolError(err.message);
+        if (err instanceof InvalidSpecError) return toolError(JSON.stringify({ code: "invalid_spec", message: err.message, errors: err.errors }));
+        if (err instanceof QuotaExceededError) {
+          return toolError(JSON.stringify({ code: "quota_exceeded", message: err.message, scope: err.scope, limitBytes: err.limitBytes, usedBytes: err.usedBytes }));
         }
         throw err;
       }

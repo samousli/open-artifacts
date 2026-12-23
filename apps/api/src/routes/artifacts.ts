@@ -21,7 +21,11 @@ import {
   updateArtifact,
   listArtifactsForOrgs,
   listAllArtifacts,
+  patchArtifactSpec,
+  SpecPatchError,
 } from "../services/artifacts.js";
+import { specOpSchema } from "../services/spec-patch.js";
+import { z } from "zod";
 import { renderArtifactHtml } from "../services/render.js";
 import { resolveArtifactAppearance } from "../services/artifact-appearance.js";
 import { recordAudit } from "../services/audit.js";
@@ -202,6 +206,43 @@ artifactRoutes.patch("/artifacts/:id", requireAuth, async (c) => {
     if (err instanceof LifetimeExceedsMaxError) {
       return c.json({ error: { code: "lifetime_exceeds_max", message: err.message, maxLifetimeMinutes: err.maxMinutes } }, 400);
     }
+    throw err;
+  }
+});
+
+const specPatchSchema = z.object({ ops: z.array(specOpSchema).max(200), message: z.string().max(500).optional() });
+
+// Edits blocks of a spec artifact in place: one new version per request, however many ops it holds.
+artifactRoutes.patch("/artifacts/:id/spec", requireAuth, async (c) => {
+  const identity = c.get("identity")!;
+  if (!requiresScope(identity, "artifacts:write")) return c.json({ error: { code: "forbidden", message: "Missing scope artifacts:write" } }, 403);
+
+  const db = c.get("db");
+  const artifact = await getArtifact(db, c.req.param("id"));
+  if (!artifact) return c.json({ error: { code: "not_found" } }, 404);
+  const access = await resolveAccessForIdentity(db, identity, artifact);
+  if (!access.write) return c.json({ error: { code: "forbidden" } }, 403);
+
+  const body = specPatchSchema.safeParse(await c.req.json().catch(() => ({})));
+  if (!body.success) return c.json({ error: { code: "invalid_input", message: body.error.message } }, 400);
+
+  try {
+    const ceilings = await resolveArtifactCeilings(db, c.get("env"), artifact.orgId);
+    const result = await patchArtifactSpec(db, artifact, {
+      ...body.data,
+      identity,
+      ifMatchContentHash: c.req.header("if-match"),
+      maxArtifactSizeBytes: ceilings.maxArtifactSizeBytes,
+      quota: ceilings.quota,
+    });
+    if (body.data.ops.length) await recordAudit(db, { orgId: artifact.orgId, identity, action: "artifact.update", targetType: "artifact", targetId: artifact.id });
+    return c.json(result);
+  } catch (err) {
+    if (err instanceof SpecPatchError) return c.json({ error: { code: "invalid_patch", message: err.message, errors: err.errors } }, 400);
+    if (err instanceof VersionConflictError) return c.json({ error: { code: "version_conflict", message: err.message } }, 409);
+    if (err instanceof ArtifactTooLargeError) return c.json({ error: { code: "artifact_too_large", message: err.message } }, 413);
+    if (err instanceof InvalidSpecError) return c.json({ error: { code: "invalid_spec", message: err.message, errors: err.errors } }, 400);
+    if (err instanceof QuotaExceededError) return quotaExceededResponse(c, err);
     throw err;
   }
 });

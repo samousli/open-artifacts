@@ -73,3 +73,5 @@ export interface BlockCatalog {
 }
 
 export function blockCatalog(): BlockCatalog;
+/** Canonical block types and child-list field names, in place, as the compiler resolves them. */
+export function canonicalizeStructure<T>(blocks: T): T;

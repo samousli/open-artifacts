@@ -73,7 +73,7 @@ function toolJson(result: Awaited<ReturnType<Client["callTool"]>>): any {
 }
 
 describe("MCP server", () => {
-  it("lists all 13 tools and exercises the full publish/share flow", async () => {
+  it("lists all 14 tools and exercises the full publish/share flow", async () => {
     const app = buildTestApp();
     const { orgId, sessionCookie } = await registerAndLogin(app);
     const apiKey = await issueKey(app, orgId, sessionCookie, ["artifacts:read", "artifacts:write", "artifacts:delete", "shares:write"]);
@@ -90,6 +90,7 @@ describe("MCP server", () => {
         "get_artifact",
         "create_artifact",
         "update_artifact",
+        "patch_spec",
         "delete_artifact",
         "get_storage_quota",
         "list_artifact_files",
@@ -205,7 +206,7 @@ describe("MCP server", () => {
     await client.close();
 
     const readOnly = ["whoami", "list_orgs", "list_artifacts", "get_artifact", "get_storage_quota", "list_artifact_files", "list_shares"];
-    const write = ["create_artifact", "update_artifact", "create_share"];
+    const write = ["create_artifact", "update_artifact", "patch_spec", "create_share"];
     const destructive = ["delete_artifact", "delete_artifact_file", "revoke_share"];
 
     // Every registered tool must be classified here — adding a tool without deciding its hints fails this.
@@ -365,6 +366,62 @@ describe("MCP server", () => {
     expect(both.isError).toBe(true);
     const htmlSpec = await client.callTool({ name: "update_artifact", arguments: { id: (toolJson(await client.callTool({ name: "create_artifact", arguments: { title: "h", kind: "html", content: "<p>h</p>" } }))).id, spec } });
     expect(htmlSpec.isError).toBe(true);
+
+    await client.close();
+  });
+
+  it("patches single blocks of a spec page, one version per call, with errors that name the op", async () => {
+    const app = buildTestApp();
+    const { orgId, sessionCookie } = await registerAndLogin(app);
+    const apiKey = await issueKey(app, orgId, sessionCookie, ["artifacts:read", "artifacts:write"]);
+    const client = await connectClient(await startServer(), apiKey);
+
+    const spec = {
+      title: "Sales",
+      blocks: [
+        { type: "hero", title: "Quarter" },
+        { type: "chart-bar", id: "sales", title: "Sales", labels: ["Q1", "Q2"], datasets: [{ label: "EU", data: [1, 2] }] },
+        { type: "tabs", items: [{ label: "Notes", blocks: [{ type: "text-section", body: "first" }] }] },
+      ],
+    };
+    const created = toolJson(await client.callTool({ name: "create_artifact", arguments: { title: "Sales", spec } }));
+
+    const outline = toolJson(await client.callTool({ name: "patch_spec", arguments: { id: created.id, ops: [] } }));
+    expect(outline.versionNo).toBe(1);
+    expect(outline.outline).toContainEqual({ path: "/blocks/2/items/0/blocks/0", type: "text-section" });
+
+    const args = {
+      id: created.id,
+      ops: [
+        { op: "merge", target: "sales", fields: { datasets: [{ label: "EU", data: [7, 9] }] } },
+        { op: "insert", after: "/blocks/2/items/0/blocks/0", block: { type: "text-section", body: "second note" } },
+      ],
+    };
+    expect(JSON.stringify(args).length).toBeLessThan(1024);
+    const patched = toolJson(await client.callTool({ name: "patch_spec", arguments: args }));
+    expect(patched.versionNo).toBe(2);
+
+    const fetched = toolJson(await client.callTool({ name: "get_artifact", arguments: { id: created.id } }));
+    const stored = JSON.parse(fetched.content);
+    expect(stored.blocks[1].datasets[0].data).toEqual([7, 9]);
+    expect(stored.blocks[2].items[0].blocks.map((b: { body: string }) => b.body)).toEqual(["first", "second note"]);
+    const embed = await app.request(`/embed/${created.url.split("/s/")[1]}`);
+    expect(await embed.text()).toContain("second note");
+
+    const missing = await client.callTool({ name: "patch_spec", arguments: { id: created.id, ops: [{ op: "remove", target: "nope" }] } });
+    expect(missing.isError).toBe(true);
+    expect(JSON.stringify(missing.content)).toMatch(/ops\[0\] \(remove\): no block with id/);
+
+    const badBlock = await client.callTool({ name: "patch_spec", arguments: { id: created.id, ops: [{ op: "replace", target: "sales", block: { type: "herro" } }] } });
+    expect(badBlock.isError).toBe(true);
+    expect(JSON.stringify(badBlock.content)).toContain("invalid_spec");
+
+    const stale = await client.callTool({ name: "patch_spec", arguments: { id: created.id, ifMatchContentHash: outline.contentHash, ops: [{ op: "remove", target: "/blocks/0" }] } });
+    expect(stale.isError).toBe(true);
+    expect(JSON.stringify(stale.content)).toContain("Version conflict");
+
+    const versions = await app.request(`/api/v1/artifacts/${created.id}/versions`, { headers: authedHeaders(sessionCookie) });
+    expect(((await versions.json()) as { versions: unknown[] }).versions).toHaveLength(2);
 
     await client.close();
   });

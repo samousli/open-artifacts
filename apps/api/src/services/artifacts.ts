@@ -17,9 +17,17 @@ import { liveArtifactWhere } from "./artifact-liveness.js";
 import { assertWithinQuota, getOrgUsageBytes, type EffectiveQuota } from "./quota.js";
 import { deleteAllFilesForArtifact } from "./artifact-files.js";
 import { assertValidSpec } from "./spec.js";
+import { patchSpecContent, type OutlineEntry, type SpecOp } from "./spec-patch.js";
 
 export { QuotaExceededError } from "./quota.js";
 export { InvalidSpecError } from "./spec.js";
+
+/** A patch that can't be applied: wrong kind, or an op whose target or anchor doesn't resolve. */
+export class SpecPatchError extends Error {
+  constructor(public readonly errors: string[]) {
+    super(`Can't apply patch: ${errors.join("; ")}`);
+  }
+}
 
 export class VersionConflictError extends Error {
   constructor() {
@@ -351,6 +359,32 @@ export async function updateArtifact(db: Database, artifactId: string, input: Up
     const [updated] = await tx.update(artifacts).set(patch).where(eq(artifacts.id, artifactId)).returning();
     return { artifact: updated!, version: newVersion };
   });
+}
+
+/**
+ * Applies block ops to a spec artifact's current version and stores the result as a new version.
+ * The write is conditional on the version the ops were applied to, so a concurrent edit is a
+ * `VersionConflictError`, never a silent overwrite. No ops: returns the outline, writes nothing.
+ */
+export async function patchArtifactSpec(
+  db: Database,
+  artifact: typeof artifacts.$inferSelect,
+  input: { ops: SpecOp[]; message?: string; identity: Identity; ifMatchContentHash?: string; maxArtifactSizeBytes: number; quota: EffectiveQuota },
+): Promise<{ versionNo: number; contentHash: string; outline: OutlineEntry[] }> {
+  if (artifact.kind !== "spec") throw new SpecPatchError([`only 'spec' artifacts take block patches; this one is '${artifact.kind}'`]);
+  const current = await getCurrentVersion(db, artifact);
+  if (!current) throw new SpecPatchError(["artifact has no content yet"]);
+  if (input.ifMatchContentHash && input.ifMatchContentHash !== current.contentHash) throw new VersionConflictError();
+  const patched = patchSpecContent(current.content, input.ops);
+  if (!patched.ok) throw new SpecPatchError(patched.errors);
+  if (input.ops.length === 0) return { versionNo: current.versionNo, contentHash: current.contentHash, outline: patched.outline };
+  const { message, maxArtifactSizeBytes, quota } = input;
+  const result = await updateArtifact(db, artifact.id, {
+    identity: input.identity,
+    ifMatchContentHash: current.contentHash,
+    content: { text: patched.content, message, maxArtifactSizeBytes, quota },
+  });
+  return { versionNo: result.version!.versionNo, contentHash: result.version!.contentHash, outline: patched.outline };
 }
 
 export async function restoreVersion(

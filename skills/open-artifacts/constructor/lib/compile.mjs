@@ -2575,6 +2575,42 @@ ${afterMain ? afterMain + '\n' : ''}${bodyScriptTags ? bodyScriptTags + '\n' : '
  * own canonical fields (the common ones are in `commonFields`), the fields holding child block arrays,
  * and, for blocks that take `items`, the item fields and whether items carry child `blocks`.
  */
+/**
+ * Rewrites, in place, each block's type and its child-list fields to their canonical names
+ * ("container" -> "section", a grid's "items" -> "blocks", a tab's "content" -> ...), the same
+ * mapping the compiler applies before rendering. Other fields are left as written. Lets a tool
+ * address nested blocks by the paths the compiler sees.
+ */
+export function canonicalizeStructure(blocks) {
+  (Array.isArray(blocks) ? blocks : []).forEach((b) => {
+    if (!b || typeof b !== 'object' || b.type == null) return;
+    const raw = String(b.type).toLowerCase();
+    b.type = resolveLegacyType(raw, b) || BLOCK_TYPE_ALIASES[raw] || raw;
+    const def = BLOCK_DEFINITIONS[b.type];
+    const child = CHILD_SPEC[b.type];
+    if (!def || !child) return;
+    const listFields = [...(child.own || []), ...(child.items ? ['items'] : [])];
+    for (const [alias, target] of Object.entries(def.aliases || {})) {
+      if (listFields.includes(target) && Array.isArray(b[alias]) && !Array.isArray(b[target])) {
+        b[target] = b[alias];
+        delete b[alias];
+      }
+    }
+    (child.own || []).forEach((k) => canonicalizeStructure(b[k]));
+    if (child.items && Array.isArray(b.items)) {
+      const itemAliases = Object.entries(def.itemAliases || {}).filter(([, t]) => t === 'blocks');
+      b.items.forEach((it) => {
+        if (!it || typeof it !== 'object') return;
+        for (const [alias] of itemAliases) {
+          if (Array.isArray(it[alias]) && !Array.isArray(it.blocks)) { it.blocks = it[alias]; delete it[alias]; }
+        }
+        canonicalizeStructure(it.blocks);
+      });
+    }
+  });
+  return blocks;
+}
+
 export function blockCatalog() {
   return {
     commonFields: [...COMMON_FIELDS],

@@ -535,7 +535,7 @@ Read these files if you hit a case the quick-start above doesn't cover.
 The instance also runs an MCP server directly — no CLI needed. Connect to `<server>/mcp` (Streamable
 HTTP) with the same API key as a Bearer token, and use its tools instead of shelling out to `oa`:
 `whoami`, `list_orgs`, `list_artifacts`, `get_artifact`, `create_artifact`, `update_artifact`,
-`delete_artifact`, `get_storage_quota`, `list_artifact_files`, `delete_artifact_file`,
+`patch_spec`, `delete_artifact`, `get_storage_quota`, `list_artifact_files`, `delete_artifact_file`,
 `create_share`, `list_shares`, `revoke_share`. Same scopes, same error semantics as the table above
 — just called as MCP tools rather than CLI commands.
 `create_artifact`/`update_artifact` take an optional `lifetime` argument (minutes, or a duration
@@ -544,6 +544,13 @@ like `"12h"`/`"7d"`) mirroring `oa push --lifetime`; omit it to get the team's d
 For a block page, pass `spec` (an object: `title`, `blocks: [...]`) instead of `kind` + `content`.
 The `create_artifact` input schema lists every block type and its fields, so the call is checked
 before it is sent. The server renders it, and `update_artifact` takes a new `spec` the same way.
+
+To change part of a block page, use `patch_spec` instead of resending the whole spec. Call it with
+`ops: []` first to get the outline: each block's path (`/blocks/2/items/0/blocks/1`), type, `id` and
+title. Then send ops that target a block by its `id` or its path: `merge` (set fields; `null`
+removes one), `replace`, `remove`, `insert` and `move` (with exactly one of `before`, `after` or
+`into` a block list). All ops in one call make one new version. Over REST the same body goes to
+`PATCH /api/v1/artifacts/:id/spec`, with `If-Match: <contentHash>` to refuse a stale edit.
 
 **Uploading a file is not available over MCP** (it's a binary/multipart operation; MCP tool calls
 here are JSON-only) — `get_storage_quota` still lets you check remaining quota before deciding
