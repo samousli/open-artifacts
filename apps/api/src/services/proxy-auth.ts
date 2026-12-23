@@ -75,6 +75,12 @@ function isSameOriginWrite(c: Context<AppBindings>, appOrigin: string): boolean 
   return site === undefined || site === "same-origin" || site === "none";
 }
 
+/** Cheap pre-check for routes that skip identity resolution on anonymous traffic: is the proxy header here at all? */
+export function hasProxyIdentityHeader(c: Context<AppBindings>): boolean {
+  const cfg = proxyAuthConfig(c.get("env"));
+  return !!cfg && !!c.req.header(cfg.emailHeader);
+}
+
 /** The user the proxy vouches for on this request, or null (feature off, untrusted peer, no or unknown email). */
 export async function resolveProxyIdentity(c: Context<AppBindings>): Promise<Identity | null> {
   const cfg = proxyAuthConfig(c.get("env"));

@@ -75,4 +75,18 @@ describe("trusted proxy header sign-in", () => {
     const { proxyAuthConfig } = await import("../../services/proxy-auth.js");
     expect(() => proxyAuthConfig({ ...getTestEnv(), PROXY_AUTH_EMAIL_HEADER: "Remote-Email", PROXY_AUTH_TRUSTED_PROXIES: "caddy" })).toThrow(/not an IP or CIDR/);
   });
+
+  it("opens a team link for a proxy-signed-in member, with no session cookie", async () => {
+    const owner = await registerAndLogin(buildTestApp());
+    const app = proxyApp();
+    const cookie = { "Content-Type": "application/json", Cookie: `oa_session=${owner.sessionCookie}` };
+    const created = await app.request(`/api/v1/artifacts?orgId=${owner.orgId}`, { method: "POST", headers: cookie, body: JSON.stringify({ title: "t", kind: "html", content: "<p>team only</p>", visibility: "private" }) });
+    const { artifact } = (await created.json()) as { artifact: { id: string } };
+    const share = (await (await app.request(`/api/v1/artifacts/${artifact.id}/shares`, { method: "POST", headers: cookie, body: JSON.stringify({ mode: "team" }) })).json()) as { token: string };
+
+    expect((await app.request(`/embed/${share.token}`, {}, from(PROXY))).status).toBe(403);
+    const embed = await app.request(`/embed/${share.token}`, { headers: { "Remote-Email": owner.email } }, from(PROXY));
+    expect(embed.status).toBe(200);
+    expect(await embed.text()).toContain("team only");
+  });
 });

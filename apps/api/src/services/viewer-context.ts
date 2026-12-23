@@ -3,6 +3,7 @@ import { getCookie } from "hono/cookie";
 import type { ShareViewer, ArtifactAccessResult } from "@open-artifacts/shared";
 import type { AppBindings, Identity } from "../types.js";
 import { SESSION_COOKIE_NAME, resolveIdentityFromRequest } from "../middleware/auth.js";
+import { hasProxyIdentityHeader } from "./proxy-auth.js";
 import { resolveShareViewer } from "./shares.js";
 import { resolveAccessForIdentity } from "./artifacts.js";
 import type { artifacts } from "../db/schema.js";
@@ -40,8 +41,9 @@ const ANON_CONTEXT: ViewerContext = { identity: null, viewer: ANON_VIEWER, acces
  */
 export async function resolveViewerContext(c: Context<AppBindings>, artifact: typeof artifacts.$inferSelect): Promise<ViewerContext> {
   // Cheap guard for the fully-anonymous case, which is most of this route's traffic: zero DB
-  // round-trips when there's neither a session cookie nor a bearer token to resolve.
-  const hasCreds = Boolean(getCookie(c, SESSION_COOKIE_NAME)) || (c.req.header("authorization")?.startsWith("Bearer ") ?? false);
+  // round-trips when there's no session cookie, bearer token or proxy user header to resolve.
+  const hasCreds =
+    Boolean(getCookie(c, SESSION_COOKIE_NAME)) || (c.req.header("authorization")?.startsWith("Bearer ") ?? false) || hasProxyIdentityHeader(c);
   if (!hasCreds) return ANON_CONTEXT;
 
   const db = c.get("db");
