@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { apiKeys } from "../../db/schema.js";
+import { parseApiKeyToken } from "../../services/crypto.js";
 import { buildTestApp, getTestDb, registerAndLogin, resetDb } from "./helpers.js";
 
 beforeEach(resetDb);
@@ -86,7 +87,7 @@ describe("OAuth device flow", () => {
 
     // Force the key into the past directly in the DB (simulating natural expiry).
     const db = getTestDb();
-    const prefix = apiKey.split("_")[2]!;
+    const { prefix } = parseApiKeyToken(apiKey)!;
     await db.update(apiKeys).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(apiKeys.prefix, prefix));
 
     const res = await app.request(`/api/v1/artifacts?orgId=${orgId}`, { headers: { Authorization: `Bearer ${apiKey}` } });
