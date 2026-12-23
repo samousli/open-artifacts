@@ -1,33 +1,33 @@
 # Builder Script Specification — `build.mjs`
 
-Детальная спецификация скрипта-сборщика артефактов.
+The detailed specification of the artifact build script.
 
 ---
 
-## Расположение
+## Location
 
 ```
 skills/open-artifacts/constructor/build.mjs
 ```
 
-Запускается напрямую через Node.js — никаких сборщиков, никакого `package.json` в папке конструктора.
+Run directly with Node.js: no bundler, and no `package.json` in the constructor folder.
 
 ---
 
-## Зависимости
+## Dependencies
 
-| Пакет | Зачем | Как подключается |
+| Package | Why | How it is loaded |
 |-------|-------|------------------|
-| `js-yaml` | Парсинг YAML-спецификации | `npm install -g js-yaml` или через `node_modules` проекта |
-| `marked` | Markdown → HTML для полей `body` | Аналогично |
-| `fs`, `path`, `url` | Встроенные Node.js модули | — |
-| `child_process` | Запуск `oa push` | Встроенный |
+| `js-yaml` | Parses the YAML spec | `npm install -g js-yaml` or the project's `node_modules` |
+| `marked` | Markdown → HTML for `body` fields | Same |
+| `fs`, `path`, `url` | Built-in Node.js modules | — |
+| `child_process` | Runs `oa push` | Built in |
 
-> **Примечание:** если `js-yaml` или `marked` недоступны глобально, `build.mjs` пробует `require` из ближайшего `node_modules` (crawl up), и если не находит — fallback: YAML через встроенный мини-парсер, Markdown как plain text.
+> **Note:** if `js-yaml` or `marked` is not installed globally, `build.mjs` tries `require` from the nearest `node_modules` (walking up). If that fails it falls back to a built-in mini YAML parser, and Markdown is shown as plain text.
 
 ---
 
-## CLI-интерфейс
+## CLI
 
 ```
 Usage: node build.mjs <spec.yaml> [options]
@@ -52,52 +52,52 @@ Options:
 
 ---
 
-## Алгоритм выполнения
+## How it runs
 
 ```
 build.mjs <spec.yaml>
 │
 ├─ 1. PARSE ARGS
-│   └─ Читает argv, выставляет defaults
+│   └─ Reads argv, sets defaults
 │
 ├─ 2. LOAD SPEC
 │   ├─ fs.readFileSync(specPath)
 │   └─ yaml.load(content) → spec object
-│       Валидация:
-│         если spec.source — проверяем что файл существует
-│         если spec.blocks — проверяем что массив, каждый block.type string
+│       Validation:
+│         if spec.source: check that the file exists
+│         if spec.blocks: check it is an array and every block.type is a string
 │
 ├─ 3. RESOLVE PATHS
 │   ├─ themesDir = args['--themes-dir'] || path.join(import.meta.dirname, 'themes')
 │   ├─ blocksDir = args['--blocks-dir'] || path.join(import.meta.dirname, 'blocks')
-│   └─ specDir  = path.dirname(path.resolve(specPath))  ← база для relative paths
+│   └─ specDir  = path.dirname(path.resolve(specPath))  ← base for relative paths
 │
-├─ 4. PASSTHROUGH MODE (если spec.source задан)
+├─ 4. PASSTHROUGH MODE (when spec.source is set)
 │   ├─ mdPath = resolve(spec.source, relative to specDir)
 │   ├─ rawMd  = fs.readFileSync(mdPath, 'utf8')
-│   ├─ rawMd  = stripFrontmatter(rawMd)  ← убираем ---...--- автоматически
+│   ├─ rawMd  = stripFrontmatter(rawMd)  ← strips ---...--- automatically
 │   ├─ bodyHtml = `<article class="markdown-body">${marked.parse(rawMd)}</article>`
-│   └─ Переходим сразу к шагу 7 (CSS нужен, CDN-скрипты не нужны)
+│   └─ Goes straight to step 7 (CSS is needed, CDN scripts are not)
 │
 ├─ 5. LOAD CSS
 │   ├─ defaultCss = fs.readFileSync(themesDir/default.css)
 │   ├─ theme = spec.theme || 'default'
 │   ├─ if theme !== 'default': themeCss = fs.readFileSync(themesDir/${theme}.css)
 │   └─ combinedCss = defaultCss + '\n' + (themeCss || '')
-│       + collectRawCss(spec.blocks)  ← CSS из raw-блоков
+│       + collectRawCss(spec.blocks)  ← CSS from raw blocks
 │
 ├─ 6. COLLECT CDN SCRIPTS
-│   ├─ Сканирует все блоки и определяет нужные CDN-скрипты
+│   ├─ Scans every block and works out which CDN scripts are needed
 │   │   chart-bar | chart-line | chart-pie → Chart.js
 │   │   mermaid-diagram → Mermaid.js
-│   │   code-block → highlight.js (если есть хотя бы один)
-│   │   raw.cdn_scripts → добавляются напрямую
-│   ├─ Обход идёт через walkBlocks, то есть захватывает вложенные блоки на любой глубине
-│   ├─ Заодно собирает runtime-модули (lightbox, slideshow, accordion, …) — см. «Runtime-модули»
-│   └─ Дедуплицирует (Chart.js подключается один раз даже если 3 графика)
+│   │   code-block → highlight.js (if there is at least one)
+│   │   raw.cdn_scripts → added as given
+│   ├─ The scan uses walkBlocks, so it reaches nested blocks at any depth
+│   ├─ It also collects runtime modules (lightbox, slideshow, accordion, …); see "Runtime modules"
+│   └─ Deduplicates (Chart.js is included once even with 3 charts)
 │
 ├─ 7. RENDER BLOCKS
-│   ├─ Для каждого block в spec.blocks:
+│   ├─ For each block in spec.blocks:
 │   │   ├─ if block.type === 'markdown':
 │   │   │   └─ html = `<div class="markdown-body ${block.class||''}">`
 │   │   │            + marked.parse(block.content) + `</div>`
@@ -109,23 +109,23 @@ build.mjs <spec.yaml>
 │   │   │   └─ html = `<div class="markdown-body ${block.class||''}">`
 │   │   │            + marked.parse(rawMd) + `</div>`
 │   │   │
-│   │   ├─ Иначе:
+│   │   ├─ Otherwise:
 │   │   │   ├─ templatePath = blocksDir/${block.type}.html
 │   │   │   ├─ if !exists → throw Error(`Unknown block type: ${block.type}`)
 │   │   │   ├─ template = fs.readFileSync(templatePath)
 │   │   │   └─ html = renderTemplate(template, block)
 │   │   │
-│   │   ├─ html = injectRootAttrs(html, id/class/width/spacing/hide/span)  ← общие поля
+│   │   ├─ html = injectRootAttrs(html, id/class/width/spacing/hide/span)  ← common fields
 │   │   │
 │   │   │
-│   │   └─ Добавляем html в bodyParts[]
+│   │   └─ Appends html to bodyParts[]
 │   └─ bodyHtml = bodyParts.join('\n')
 │
 ├─ 8. COLLECT INLINE SCRIPTS
-│   └─ Сканирует raw-блоки на поле `scripts`, собирает в один <script>
+│   └─ Scans raw blocks for a `scripts` field and joins them into one <script>
 │
 ├─ 9. ASSEMBLE HTML
-│   └─ Собирает финальный HTML из skeleton:
+│   └─ Builds the final HTML from the skeleton:
 │       <!doctype html>
 │       <html lang="{lang}">
 │       <head>
@@ -133,44 +133,44 @@ build.mjs <spec.yaml>
 │         <meta name="viewport" ...>
 │         <meta name="color-scheme" content="light dark">
 │         <title>{title}</title>
-│         {cdnScripts (в head, если нужны до body)}
+│         {cdnScripts (in head, if needed before body)}
 │         <style>{combinedCss}</style>
 │       </head>
 │       <body>
 │         <main>
 │           {bodyHtml}
 │         </main>
-│         {cdnScripts (в конце body, для Chart.js/hljs)}
+│         {cdnScripts (at the end of body, for Chart.js/hljs)}
 │         {inlineScripts}
 │       </body>
 │       </html>
 │
 ├─ 10. WRITE OUTPUT
 │   └─ fs.writeFileSync(outPath, html)
-│       Печатает: ✓ Built: output.html (14.2 KB)
+│       Prints: ✓ Built: output.html (14.2 KB)
 │
 └─ 11. PUSH (if --push or --share)
     ├─ child_process.execSync(`oa push ${outPath} --title "${title}" ${shareFlags}`)
-    └─ Печатает URL из stdout oa push
+    └─ Prints the URL from oa push's stdout
 ```
 
 ---
 
-## Шаблонизатор
+## Template engine
 
-Простой микро-шаблонизатор, встроенный в build.mjs. Никаких внешних зависимостей.
+A small template engine built into build.mjs, with no external dependencies.
 
-### Синтаксис
+### Syntax
 
 ```
-{{var}}          →  HTML-экранированное значение поля
-{{{var}}}        →  сырое HTML-значение (без экранирования)
-{{#if cond}}...{{/if}}       →  условный блок
-{{#each items}}...{{/each}}  →  цикл, внутри доступны {{this.field}}
-{{#color color}}             →  маппинг color-токена в CSS-переменную
+{{var}}          →  the field's value, HTML-escaped
+{{{var}}}        →  the raw HTML value (not escaped)
+{{#if cond}}...{{/if}}       →  conditional block
+{{#each items}}...{{/each}}  →  loop; {{this.field}} is available inside
+{{#color color}}             →  maps a color token to a CSS variable
 ```
 
-### Пример шаблона `blocks/kpi-row.html`
+### Example template `blocks/kpi-row.html`
 
 ```html
 <section class="kpi-row" style="--cols: {{cols_or_auto}}">
@@ -187,13 +187,13 @@ build.mjs <spec.yaml>
 </section>
 ```
 
-### Функция renderTemplate
+### The renderTemplate function
 
 ```javascript
 function renderTemplate(template, data) {
   let html = template;
 
-  // {{{raw}}} — без экранирования
+  // {{{raw}}}: not escaped
   html = html.replace(/\{\{\{(\w[\w.]*)\}\}\}/g, (_, key) => get(data, key) ?? '');
 
   // {{#if cond}}...{{/if}}
@@ -207,7 +207,7 @@ function renderTemplate(template, data) {
     return arr.map(item => renderTemplate(inner, item)).join('');
   });
 
-  // {{var}} — с HTML-экранированием
+  // {{var}}: HTML-escaped
   html = html.replace(/\{\{([\w.]+)\}\}/g, (_, key) => escape(get(data, key) ?? ''));
 
   return html;
@@ -228,14 +228,14 @@ function get(obj, path) {
 
 ---
 
-## Специальная обработка блоков
+## Blocks with special handling
 
-### `chart-*` блоки
+### `chart-*` blocks
 
-Chart.js инициализируется через inline `<script>` который рендерится из данных блока:
+Chart.js is initialised by an inline `<script>` rendered from the block's data:
 
 ```javascript
-// Встраивается в шаблон chart-bar.html
+// Embedded in the chart-bar.html template
 new Chart(document.getElementById('chart-{{id}}'), {
   type: 'bar',
   data: {
@@ -246,11 +246,11 @@ new Chart(document.getElementById('chart-{{id}}'), {
 });
 ```
 
-- `id` генерируется как `chart-N` (N = порядковый номер в документе)
-- `datasets_json` — colors маппятся: `c1` → `getComputedStyle(root).getPropertyValue('--c1')`
-- Chart.js читает CSS-переменные через `getComputedStyle` в `beforeInit` plugin для поддержки dark mode
+- `id` is generated as `chart-N` (N = position in the document)
+- `datasets_json`: colours are mapped, `c1` → `getComputedStyle(root).getPropertyValue('--c1')`
+- Chart.js reads the CSS variables with `getComputedStyle` in a `beforeInit` plugin, so dark mode works
 
-### `mermaid-diagram` блок
+### `mermaid-diagram` block
 
 ```html
 <figure class="mermaid-figure">
@@ -261,24 +261,24 @@ new Chart(document.getElementById('chart-{{id}}'), {
 </figure>
 ```
 
-Mermaid.js подключается один раз в конце body и вызывает `mermaid.initialize({ startOnLoad: true })`.
+Mermaid.js is included once at the end of body and calls `mermaid.initialize({ startOnLoad: true })`.
 
-### `text-section` блок
+### `text-section` block
 
-Поле `body` прогоняется через `marked.parse()` на этапе сборки (не в браузере):
+The `body` field goes through `marked.parse()` at build time (not in the browser):
 
 ```javascript
-// В renderTemplate, специальная обработка для text-section
+// In renderTemplate, special handling for text-section
 if (block.type === 'text-section' && block.body) {
   block._body_html = marked.parse(block.body);
 }
 ```
 
-Шаблон использует `{{{_body_html}}}` (без экранирования).
+The template uses `{{{_body_html}}}` (not escaped).
 
-### `markdown` блок
+### `markdown` block
 
-Самый простой случай — контент уже в YAML, никаких файлов читать не нужно:
+The simplest case: the content is already in the YAML, so no files are read:
 
 ```javascript
 if (block.type === 'markdown') {
@@ -288,7 +288,7 @@ if (block.type === 'markdown') {
 }
 ```
 
-### `markdown-file` блок
+### `markdown-file` block
 
 ```javascript
 if (block.type === 'markdown-file') {
@@ -303,22 +303,22 @@ if (block.type === 'markdown-file') {
 }
 ```
 
-### Функция `stripFrontmatter`
+### The `stripFrontmatter` function
 
-Используется в passthrough mode и в `markdown-file` блоках:
+Used in passthrough mode and in `markdown-file` blocks:
 
 ```javascript
 function stripFrontmatter(md) {
-  // Убирает YAML frontmatter: блок между двумя строками "---" в начале файла
+  // Strips YAML frontmatter: the block between two "---" lines at the start of the file
   return md.replace(/^---[\s\S]*?^---\s*\n?/m, '').trimStart();
 }
 ```
 
-### `raw` блок
+### `raw` block
 
 ```html
-<!-- raw block CSS вставляется в <style> в head -->
-<!-- raw block scripts вставляются в <script> перед </body> -->
+<!-- raw block CSS goes into a <style> in head -->
+<!-- raw block scripts go into a <script> before </body> -->
 <div class="raw-block">
   {{{html}}}
 </div>
@@ -326,107 +326,107 @@ function stripFrontmatter(md) {
 
 ---
 
-## Дерево блоков, общие поля, якоря и runtime (0.13)
+## Block tree, common fields, anchors and runtime (0.13)
 
-### Обобщённое дерево блоков
+### The generic block tree
 
-Вложенность описана одной таблицей `CHILD_SPEC` (в `build.mjs`): для каждого типа указано, где лежат дочерние блоки — собственные массивы (`own`: `left`/`right` у `two-columns`, `blocks` у `section` / `grid` / `stack`) или массивы `blocks` внутри элементов `items` (`items`: `tabs`, `accordion`, `steps`, `slideshow`, `cards`).
+Nesting is described by one table, `CHILD_SPEC` (in `build.mjs`). For each type it says where the child blocks are: the block's own arrays (`own`: `left`/`right` for `two-columns`, `blocks` for `section` / `grid` / `stack`) or `blocks` arrays inside `items` entries (`items`: `tabs`, `accordion`, `steps`, `slideshow`, `cards`).
 
 ```
 CHILD_SPEC  →  childSlots(block)  →  walkBlocks(blocks, visit)
 ```
 
-- `childSlots(b)` возвращает список слотов `{ obj, key, label }` с дочерними массивами блока.
-- `walkBlocks(blocks, visit)` рекурсивно обходит дерево в порядке документа.
-- Через них работают: рекурсивная нормализация и валидация (`normalizeAndValidateBlock`, путь ошибки вида `Block #3 (blocks) → Block #2`), сборщик потребностей `collectNeeds` и резервирование явных `id`. Ручных веток под `two-columns` / `tabs` нет: чтобы новый контейнер заработал на любой глубине, достаточно добавить запись в `CHILD_SPEC` и шаблон.
-- Рендер дочерних блоков — `renderKids(list, ctx)`: вызывает `renderBlockList` и результат «экранирует» функцией `shield`.
+- `childSlots(b)` returns the slots `{ obj, key, label }` that hold a block's child arrays.
+- `walkBlocks(blocks, visit)` walks the tree recursively in document order.
+- These drive recursive normalisation and validation (`normalizeAndValidateBlock`, with error paths like `Block #3 (blocks) → Block #2`), the needs collector `collectNeeds`, and the reservation of explicit `id`s. There are no hand-written branches for `two-columns` / `tabs`: for a new container to work at any depth, add an entry to `CHILD_SPEC` and a template.
+- Child blocks are rendered by `renderKids(list, ctx)`, which calls `renderBlockList` and passes the result through `shield`.
 
-### Общие поля и `injectRootAttrs`
+### Common fields and `injectRootAttrs`
 
-`COMMON_FIELDS` (`id`, `class`, `width`, `spacing`, `hide`, `span`, `row_span`, `toc_label`, `toc_level`) добавляется к `canonical` каждого типа, поэтому валидатор не считает их неизвестными. После рендера шаблона `renderBlock` вызывает `rootAttrsFor(block)` (собирает id, классы `oa-w-*` / `oa-hide-*` / пользовательские, inline-стиль для `spacing` и `span` / `row_span`) и `injectRootAttrs(html, attrs)`, которая дописывает атрибуты в **первый реальный тег** результата. Обёрток нет — существующие селекторы не меняются. Если у корневого тега уже есть собственный `id`, а в блоке задан другой, перед блоком вставляется `<a class="oa-anchor" id="…">`. Тот же механизм работает для `markdown` / `markdown-file`.
+`COMMON_FIELDS` (`id`, `class`, `width`, `spacing`, `hide`, `span`, `row_span`, `toc_label`, `toc_level`) is added to every type's `canonical`, so the validator does not report them as unknown. After rendering the template, `renderBlock` calls `rootAttrsFor(block)` (which collects the id, the `oa-w-*` / `oa-hide-*` / user classes, and an inline style for `spacing` and `span` / `row_span`) and `injectRootAttrs(html, attrs)`, which adds the attributes to the **first real tag** of the result. There are no wrappers, so existing selectors keep working. If the root tag already has its own `id` and the block sets a different one, an `<a class="oa-anchor" id="…">` is inserted before the block. The same mechanism works for `markdown` / `markdown-file`.
 
-Исключение: у `image` поле `width` — CSS-ширина самой картинки, а не класс `oa-w-*`.
+Exception: for `image`, `width` is the CSS width of the image itself, not an `oa-w-*` class.
 
-### Реестр якорей и двухпроходное оглавление
+### Anchor registry and the two-pass table of contents
 
-На сборку создаётся состояние `STATE` (`resetState(spec)` в начале `main()`): счётчики `uid(prefix)` (вместо отдельных `_chartIdx` / `_tabIdx`), множество занятых id, реестр `headings[]`, список конфигураций `tocs[]`, набор runtime-модулей, предупреждения.
+Each build creates a `STATE` (`resetState(spec)` at the start of `main()`): the `uid(prefix)` counters (instead of separate `_chartIdx` / `_tabIdx`), the set of used ids, the `headings[]` registry, the list of `tocs[]` configurations, the set of runtime modules, and warnings.
 
-1. **Reserve.** До рендера `walkBlocks` резервирует все явные `id` из spec.
-2. **Anchor assign.** `assignAnchor(block)` перед рендером даёт id заголовкам `hero` (уровень 1), `text-section` и `section` (`level`) и блокам с `toc_label` / `anchor.label`; `uniqueId` делает slug (`slugify`: транслитерация кириллицы, латиница, дефисы) и добавляет суффикс `-2`, `-3` при повторе. Заголовки Markdown обрабатывает `addHeadingIds`: проставляет `id` на `<h1>…<h6>` и регистрирует их в `headings[]`.
-3. **Placeholder.** Блок `toc` на первом проходе кладёт в `STATE.tocs` свою конфигурацию (`variant`, `include`, `min_level`, `depth`, `numbered`) и выводит заглушку `<!--OA_TOC_LIST:n-->`.
-4. **Fill.** После рендера всех блоков `renderTocLists(bodyHtml)` заменяет заглушки списками `<ol class="oa-toc__list">`, отфильтровав реестр по конфигурации (поэтому оглавление видит заголовки ниже себя). Для `sticky` остаются только пункты уровня `min_level`.
-5. **Sidebar CSS.** Если есть `toc` с `variant: sidebar`, к CSS дописывается media query с `min-width = ширина main + 2 × (240 + 24) px`: боковая колонка закрепляется слева от `main` только когда хватает места; иначе остаётся inline.
+1. **Reserve.** Before rendering, `walkBlocks` reserves every explicit `id` in the spec.
+2. **Anchor assign.** Before rendering, `assignAnchor(block)` gives ids to the headings of `hero` (level 1), `text-section` and `section` (`level`) and to blocks with `toc_label` / `anchor.label`. `uniqueId` makes a slug (`slugify`: transliterates Cyrillic, keeps Latin letters, uses hyphens) and adds `-2`, `-3` on repeats. Markdown headings are handled by `addHeadingIds`, which sets `id` on `<h1>…<h6>` and registers them in `headings[]`.
+3. **Placeholder.** On the first pass a `toc` block puts its configuration (`variant`, `include`, `min_level`, `depth`, `numbered`) into `STATE.tocs` and outputs a placeholder `<!--OA_TOC_LIST:n-->`.
+4. **Fill.** After every block is rendered, `renderTocLists(bodyHtml)` replaces the placeholders with `<ol class="oa-toc__list">` lists, filtering the registry by the configuration (so a table of contents sees headings below it). For `sticky`, only entries at `min_level` are kept.
+5. **Sidebar CSS.** If a `toc` has `variant: sidebar`, a media query with `min-width = main width + 2 × (240 + 24) px` is added to the CSS: the side column is pinned left of `main` only when there is room, otherwise it stays inline.
 
-### Spec-level опции
+### Spec-level options
 
-| Поле spec | Эффект |
+| Spec field | Effect |
 |-----------|--------|
-| `width: narrow\|normal\|wide\|<px>` | Ширина колонки `main`: 720 / 920 (по умолчанию) / 1200 px или число; записывается в CSS-переменную `--oa-main-w` (на `<main>` через `mainStyle`). Неверное значение — предупреждение и игнорирование |
-| `heading_links` (по умолчанию `true`) | Если `false`, runtime-модуль `anchors` не добавляет ссылки «#» к заголовкам |
-| `back_to_top` (по умолчанию `false`) | После `<main>` выводится `<a class="oa-top" hidden>`, модуль `anchors` показывает его при прокрутке |
-| `lang` | Язык служебных подписей (оглавление, слайдшоу, «Наверх») |
+| `width: narrow\|normal\|wide\|<px>` | Width of the `main` column: 720 / 920 (default) / 1200 px, or a number; written to the `--oa-main-w` CSS variable (on `<main>` through `mainStyle`). An invalid value gives a warning and is ignored |
+| `heading_links` (default `true`) | If `false`, the `anchors` runtime module adds no "#" links to headings |
+| `back_to_top` (default `false`) | Outputs `<a class="oa-top" hidden>` after `<main>`; the `anchors` module shows it on scroll |
+| `lang` | Language of the built-in labels (table of contents, slideshow, "Back to top") |
 
-### Runtime-модули
+### Runtime modules
 
-JS блоков живёт в `constructor/runtime/*.js`, а не в шаблонах. Модули: `core` (`__oaReady`, `__oaReveal` — дорисовка графиков и Mermaid в только что показанных панелях), `lightbox`, `slideshow`, `accordion`, `compare` (`image-compare`), `toc`, `anchors` (ссылки «#» и «наверх»).
+Block JS lives in `constructor/runtime/*.js`, not in the templates. Modules: `core` (`__oaReady`, `__oaReveal`: draws charts and Mermaid in panels that were just shown), `lightbox`, `slideshow`, `accordion`, `compare` (`image-compare`), `toc`, `anchors` ("#" and "back to top" links).
 
 ```
 collectNeeds(blocks)  →  needs.runtime : Set<string>
-        ↓  (+ 'anchors' при heading_links и наличии заголовков, либо back_to_top)
-loadRuntime(names, runtimeDir)  →  string[]   // порядок фиксирован RUNTIME_ORDER, 'core' добавляется всегда
+        ↓  (+ 'anchors' when heading_links is on and there are headings, or with back_to_top)
+loadRuntime(names, runtimeDir)  →  string[]   // order fixed by RUNTIME_ORDER; 'core' is always added
         ↓
-inlineScripts = [...runtimeScripts, ...rawScripts]  →  один <script> перед </body>
+inlineScripts = [...runtimeScripts, ...rawScripts]  →  one <script> before </body>
 ```
 
-- `collectNeeds` (развитие прежнего `collectCdnNeeds`) через `walkBlocks` возвращает CDN-флаги (`chartjs`, `mermaid`, `hljs`), CSS / скрипты / CDN-ссылки из `raw` и множество runtime-модулей: `lightbox` — при `zoomable` у `image`, `slideshow`, элементов `cards` и по умолчанию у `gallery`; `slideshow`, `accordion`, `compare` — по типу блока; `toc` — только для `sticky` / `sidebar`; `core` — для `tabs`.
-- Каждый модуль вставляется в страницу один раз и только если нужен: без `zoomable` lightbox в HTML нет. Каждый модуль завёрнут в комментарий `/* oa-runtime: name */` и защищён от повторной инициализации.
-- Модули не используют внешних библиотек и сети (CSP: только inline-скрипты).
+- `collectNeeds` (the successor of `collectCdnNeeds`) walks the tree with `walkBlocks` and returns the CDN flags (`chartjs`, `mermaid`, `hljs`), the CSS / scripts / CDN links from `raw`, and the set of runtime modules: `lightbox` for `zoomable` on `image`, `slideshow`, `cards` items and by default for `gallery`; `slideshow`, `accordion`, `compare` by block type; `toc` only for `sticky` / `sidebar`; `core` for `tabs`.
+- Each module goes into the page once and only when needed: without `zoomable` there is no lightbox in the HTML. Each module is wrapped in a `/* oa-runtime: name */` comment and guarded against initialising twice.
+- Modules use no external libraries and no network (CSP: inline scripts only).
 
-### `shield` / `unshield` для HTML дочерних блоков
+### `shield` / `unshield` for child block HTML
 
-Шаблонизатор повторно сканирует результат на `{{ … }}`. HTML, уже отрендеренный дочерним блоком или Markdown'ом (и содержащий, например, `{{x}}` в блоке кода), при вставке в родительский шаблон проходит через `shield` (`{{` → `{`, `}}` → `}`), а готовый HTML шаблона возвращается обратно через `unshield` (`{` → `{{`). Так фигурные скобки из пользовательского контента доходят до страницы без изменений и не интерпретируются как теги шаблона. Правило для новых блоков: любой вставляемый в шаблон готовый HTML (`_*_html`) передавайте через `shield(…)` / `renderKids` / `mdb`, а в шаблоне выводите тройными скобками `{{{ }}}`.
+The template engine scans its output again for `{{ … }}`. HTML already rendered by a child block or by Markdown (which may contain, say, `{{x}}` in a code block) goes through `shield` (`{{` → `{`, `}}` → `}`) when it is inserted into the parent template, and the finished template HTML goes back through `unshield` (`{` → `{{`). So braces from user content reach the page unchanged and are never read as template tags. Rule for new blocks: pass any finished HTML inserted into a template (`_*_html`) through `shield(…)` / `renderKids` / `mdb`, and output it with triple braces `{{{ }}}`.
 
-### Прочее в 0.13
+### Other 0.13 changes
 
-- `resolveImageSrc(src, specDir)` — инлайн локального файла в `data:` URI (image, gallery, slideshow, cards, quote, image-compare, фоны section / cta).
-- `safeHref(href)` отбрасывает `javascript:`, `data:` и другие схемы, кроме `http(s)`, `mailto:`, `tel:`; `linkAttrs(href, newTab)` добавляет `target="_blank" rel="noopener noreferrer"` внешним `http(s)` ссылкам (артефакт живёт в sandbox-iframe).
-- `sparklineSvg(values)` — inline SVG для `spark` в `kpi-row` / `stats-grid`.
-- Алиасы типов блоков: `BLOCK_TYPE_ALIASES` (карта «синоним → тип»), а также `resolveLegacyType` для имён, у которых значение менялось: `grid` с `items` и без `blocks` → `stats-grid`, `columns` → `grid` (если есть `blocks`) или `two-columns`, `section` без `blocks`, но с `body` / `text` → `text-section`.
-- Блок может определить `warn(b)` — не фатальные предупреждения (например, `embed video` с чужого домена).
+- `resolveImageSrc(src, specDir)` inlines a local file as a `data:` URI (image, gallery, slideshow, cards, quote, image-compare, section / cta backgrounds).
+- `safeHref(href)` drops `javascript:`, `data:` and any scheme other than `http(s)`, `mailto:`, `tel:`; `linkAttrs(href, newTab)` adds `target="_blank" rel="noopener noreferrer"` to external `http(s)` links (the artifact lives in a sandboxed iframe).
+- `sparklineSvg(values)` is the inline SVG for `spark` in `kpi-row` / `stats-grid`.
+- Block type aliases: `BLOCK_TYPE_ALIASES` (a synonym → type map), plus `resolveLegacyType` for names whose meaning changed: `grid` with `items` and no `blocks` → `stats-grid`; `columns` → `grid` (with `blocks`) or `two-columns`; `section` with no `blocks` but with `body` / `text` → `text-section`.
+- A block can define `warn(b)` for non-fatal warnings (for example, an `embed video` from another domain).
 
 ---
 
-## Валидация спецификации и обработка ошибок
+## Spec validation and error handling
 
-Сборщик `build.mjs` выполняет предварительную валидацию спецификации перед сборкой:
-1. **Model-friendly aliases**: автоматически маппит распространенные синонимы полей (например `variant` → `kind`, `text` → `body`, `headers` → `columns`, `code` → `definition`).
-2. **Семантическая проверка пустоты**: блоки, лишенные смыслового контента (например, `alert` без `body`/`text` и без `title`), отклоняются с кодом 1, чтобы избежать публикации пустых значков.
-3. **Did you mean?**: при опечатках в свойствах сборщик вычисляет расстояние Левенштейна и подсказывает правильное имя.
-4. **Флаги строгости**:
-   - `--strict`: трактовать любые неизвестные свойства как фатальные ошибки (exit 1).
-   - `--lenient`: игнорировать ошибки валидации и продолжать сборку.
+`build.mjs` validates the spec before building:
+1. **Model-friendly aliases**: common field synonyms are mapped automatically (for example `variant` → `kind`, `text` → `body`, `headers` → `columns`, `code` → `definition`).
+2. **Empty-content check**: blocks with no meaningful content (for example an `alert` with no `body`/`text` and no `title`) are rejected with exit code 1, so empty badges are never published.
+3. **Did you mean?**: for a misspelt property the builder computes the Levenshtein distance and suggests the right name.
+4. **Strictness flags**:
+   - `--strict`: treat any unknown property as a fatal error (exit 1).
+   - `--lenient`: ignore validation errors and keep building.
 
-| Ситуация | Поведение |
+| Situation | Behaviour |
 |----------|-----------| 
-| Файл спецификации не найден | `Error: spec file not found: path/to/spec.yaml` → exit 1 |
-| Невалидный YAML / JSON | `Error: YAML/JSON parse error: <message>` → exit 1 |
-| Ошибка валидации структуры (пустой alert, нет обязательных полей) | `❌ Spec validation failed: [Block #N]: ...` → exit 1 |
-| Неизвестное свойство блока | Предупреждение + предложение "Did you mean?" (в `--strict` режиме → exit 1) |
-| Использование синонимов (`variant` вместо `kind`, `text` вместо `body`) | Автоматический маппинг в каноническое поле + лог `ℹ Spec: auto-mapped N alias(es)` |
-| `spec.source` файл не найден | `Error: source file not found: path/to/report.md` → exit 1 |
-| `markdown-file` файл не найден | `Error: markdown-file not found: path/to/file.md (block #N)` → exit 1 |
-| Неизвестный тип блока | `❌ Spec validation failed: Unknown block type "xyz"` + предложение похожих → exit 1 |
-| Нефатальное предупреждение блока (`warn`, например `embed video` с чужого домена) | В списке `⚠️ Spec warnings`, сборка продолжается |
-| Шаблон блока не найден | `Error: Template not found: blocks/xyz.html` → exit 1 |
-| `oa push` завершился с ошибкой | Выводит stderr oa и exit 1 |
-| `--share` без `--push` | Автоматически добавляет `--push` |
+| Spec file not found | `Error: spec file not found: path/to/spec.yaml` → exit 1 |
+| Invalid YAML / JSON | `Error: YAML/JSON parse error: <message>` → exit 1 |
+| Structural validation error (empty alert, missing required fields) | `❌ Spec validation failed: [Block #N]: ...` → exit 1 |
+| Unknown block property | Warning + a "Did you mean?" suggestion (exit 1 in `--strict` mode) |
+| Synonyms used (`variant` for `kind`, `text` for `body`) | Mapped to the canonical field automatically, logged as `ℹ Spec: auto-mapped N alias(es)` |
+| `spec.source` file not found | `Error: source file not found: path/to/report.md` → exit 1 |
+| `markdown-file` file not found | `Error: markdown-file not found: path/to/file.md (block #N)` → exit 1 |
+| Unknown block type | `❌ Spec validation failed: Unknown block type "xyz"` + similar names suggested → exit 1 |
+| Non-fatal block warning (`warn`, e.g. an `embed video` from another domain) | Listed under `⚠️ Spec warnings`; the build continues |
+| Block template not found | `Error: Template not found: blocks/xyz.html` → exit 1 |
+| `oa push` failed | Prints oa's stderr and exits 1 |
+| `--share` without `--push` | Adds `--push` automatically |
 
 ---
 
-## Интеграция с `oa` CLI
+## Integration with the `oa` CLI
 
 ```javascript
-// Шаг 10: push + share
+// Step 10: push + share
 const titleFlag = title ? `--title "${title.replace(/"/g, '\\"')}"` : '';
 const orgFlag = org ? `--org ${org}` : '';
 const shareFlag = args['--share'] ? '--share' : '';
@@ -442,22 +442,22 @@ console.log(result);
 
 ---
 
-## Выходной артефакт
+## Output artifact
 
-Финальный HTML:
-- Полностью самодостаточный (нет внешних CSS-файлов)
-- Проходит все CSP-ограничения Open Artifacts (только cdnjs/jsdelivr скрипты)
-- Dark mode через `@media (prefers-color-scheme: dark)` — без JS-переключателя
-- Print-ready (правила из default.css)
-- Responsive начиная с 400px
-- WCAG AA по контрасту
+The final HTML:
+- Is fully self-contained (no external CSS files)
+- Passes all of Open Artifacts' CSP rules (cdnjs/jsdelivr scripts only)
+- Has dark mode through `@media (prefers-color-scheme: dark)`, with no JS toggle
+- Is print-ready (rules in default.css)
+- Is responsive from 400px
+- Meets WCAG AA contrast
 
 ---
 
-## Пример полного запуска агентом
+## Example of a full run by an agent
 
 ```bash
-# 1. Агент создаёт спецификацию
+# 1. The agent writes a spec
 cat > /tmp/q3-report.yaml << 'EOF'
 title: "Q3 Revenue Report"
 theme: data
@@ -473,10 +473,10 @@ blocks:
         trend: up
 EOF
 
-# 2. Агент запускает сборщик
+# 2. The agent runs the builder
 node skills/open-artifacts/constructor/build.mjs /tmp/q3-report.yaml --share
 
-# 3. Сборщик выводит:
+# 3. The builder prints:
 # ✓ Built: q3-report.html (8.4 KB)
 # ✓ Pushed: artifact-id abc123
 # Share URL: https://artifacts.example.com/s/xyz789 (mode: team)

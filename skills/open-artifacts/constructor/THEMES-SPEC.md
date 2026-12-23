@@ -6,31 +6,31 @@
 > tokens below, defined in `packages/shared/src/artifact-themes.ts` and injected by the server at view time. After editing it
 > run `pnpm --filter @open-artifacts/shared gen:palettes`. `default.css` stays in `constructor/themes/`.
 
-CSS-темы конструктора артефактов. Каждая тема — CSS-файл, который:
-1. **Не зависит от контента** — только визуальное оформление
-2. **Подключается как дополнение** к `default.css`
-3. **Переопределяет только то, что нужно** — не дублирует базовые токены
+CSS themes for the artifact constructor. Each theme is a CSS file that:
+1. **Does not depend on content**: visual styling only
+2. **Loads on top of** `default.css`
+3. **Overrides only what it needs**: it does not repeat the base tokens
 
 ---
 
-## Файловая структура
+## File layout
 
 ```
 constructor/themes/
-├── default.css     ← Базовые токены (из DESIGN-core.md) + стили всех блоков
-├── data.css        ← Delta для дашбордов и аналитики
-├── document.css    ← Delta для длинных документов
-├── promo.css       ← Delta для лендингов и анонсов
-└── diagram.css     ← Delta для диаграмм и схем
+├── default.css     ← Base tokens (from DESIGN-core.md) + styles for every block
+├── data.css        ← Delta for dashboards and analytics
+├── document.css    ← Delta for long documents
+├── promo.css       ← Delta for landing pages and announcements
+└── diagram.css     ← Delta for diagrams and charts
 ```
 
 ---
 
-## `default.css` — структура
+## `default.css` structure
 
-Файл состоит из двух частей:
+The file has these parts:
 
-### Часть 1: Core tokens (из DESIGN-core.md, не изменяется)
+### Part 1: Core tokens (from DESIGN-core.md, unchanged)
 
 ```css
 /* === CORE TOKENS (generated from DESIGN-core.md) === */
@@ -47,7 +47,7 @@ constructor/themes/
   --font-sans: "Onest Variable", "Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --t-xs: 0.8125rem;
-  /* ... остальные токены из DESIGN-core.md ... */
+  /* ... the other tokens from DESIGN-core.md ... */
 }
 @media (prefers-color-scheme: dark) { /* dark overrides */ }
 
@@ -56,10 +56,10 @@ constructor/themes/
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--fg);
        font: var(--t-base)/1.6 var(--font-sans); }
-/* ... остальное из DESIGN-core.md ... */
+/* ... the rest from DESIGN-core.md ... */
 ```
 
-### Часть 2: Block styles (классы для шаблонов блоков)
+### Part 2: Block styles (classes for the block templates)
 
 ```css
 /* === BLOCK STYLES === */
@@ -255,42 +255,42 @@ a.list-card:hover { border-color: var(--accent); }
 }
 ```
 
-### Часть 3: классы блоков 0.13
+### Part 3: 0.13 block classes
 
-Блоки 0.13 используют семейства классов с префиксом `oa-` (БЭМ: `oa-block__элемент`, `oa-block--модификатор`). Они определяются в `default.css` и опираются на те же токены (`--surface`, `--accent-soft`, `--c1…--c6`, `--sp-*`); тёмная тема и `prefers-reduced-motion` наследуются от токенов. Темы-дельты переопределяют только то, что нужно.
+The 0.13 blocks use class families prefixed `oa-` (BEM: `oa-block__element`, `oa-block--modifier`). They are defined in `default.css` and use the same tokens (`--surface`, `--accent-soft`, `--c1…--c6`, `--sp-*`). Dark mode and `prefers-reduced-motion` come from the tokens. Delta themes override only what they need.
 
-| Семейство | Блок | Основные элементы и модификаторы |
+| Family | Block | Main elements and modifiers |
 |-----------|------|----------------------------------|
 | `oa-section` | `section` | `__head`, `__eyebrow`, `__title`, `__subtitle`, `__body`; `--surface`, `--accent-soft`, `--gradient`, `--image`, `--center`, `--right`, `--bordered` |
-| `oa-grid` | `grid` | Колонки задаёт `--oa-cols`, число колонок на мобильных — `--oa-cols-m`, промежуток — `--oa-gap`; `--oa-span` на дочерних блоках |
+| `oa-grid` | `grid` | Columns come from `--oa-cols`, the mobile column count from `--oa-cols-m`, the gap from `--oa-gap`; `--oa-span` on child blocks |
 | `oa-stack` | `stack` | `--row`, `--column`, `--wrap`, `--nowrap`, `--fill` |
 | `oa-toc` | `toc` | `__title`, `__list`, `__item`, `__item--l2/l3`, `__num`; `--inline`, `--sticky`, `--sidebar` |
 | `oa-gallery` | `gallery` | `__item`, `__img`, `__link`, `__cap`, `__more`; `--grid`, `--masonry`, `--strip`, `--cap-below/overlay/hover/none` |
-| `oa-slideshow`, `oa-slide` | `slideshow` | `__viewport`, `__track`, `oa-slide__img`, `__caption`, `__blocks`; кнопки, точки, миниатюры создаёт runtime; `--slide`, `--fade` |
-| `oa-compare` | `image-compare` (шторка) | `__img--before/after`, `__label`, `__handle`, `__range`; обёртка `oa-compare-wrap` |
-| `oa-cards`, `oa-card` | `cards` (и `list-cards`) | `oa-card__media`, `__main`, `__subtitle`, `__meta`, `__tags`, `__tag`, `__blocks`, `__footer`, `__link`; `--elevated/outline/flat/accent`, `--grid/list/scroll`, `--equal`; сохранены `list-cards`, `list-card`, `list-card__*` |
-| `oa-accordion`, `oa-acc__*` | `accordion` | `oa-acc__item`, `__summary`, `__title`, `__icon`, `__badge`, `__chev`, `__body`; `--bordered/separated/minimal`; при печати все `details` раскрыты |
-| `oa-steps`, `oa-step` | `steps` | `oa-step__num`, `__main`, `__title`, `__body`, `__blocks`; `--vertical/horizontal`, статусы `--done/active/pending` |
+| `oa-slideshow`, `oa-slide` | `slideshow` | `__viewport`, `__track`, `oa-slide__img`, `__caption`, `__blocks`; the runtime creates the buttons, dots and thumbnails; `--slide`, `--fade` |
+| `oa-compare` | `image-compare` (slider) | `__img--before/after`, `__label`, `__handle`, `__range`; wrapper `oa-compare-wrap` |
+| `oa-cards`, `oa-card` | `cards` (and `list-cards`) | `oa-card__media`, `__main`, `__subtitle`, `__meta`, `__tags`, `__tag`, `__blocks`, `__footer`, `__link`; `--elevated/outline/flat/accent`, `--grid/list/scroll`, `--equal`; `list-cards`, `list-card`, `list-card__*` are kept |
+| `oa-accordion`, `oa-acc__*` | `accordion` | `oa-acc__item`, `__summary`, `__title`, `__icon`, `__badge`, `__chev`, `__body`; `--bordered/separated/minimal`; all `details` are open when printed |
+| `oa-steps`, `oa-step` | `steps` | `oa-step__num`, `__main`, `__title`, `__body`, `__blocks`; `--vertical/horizontal`, states `--done/active/pending` |
 | `oa-quote` | `quote` | `__text`, `__by`, `__avatar`, `__author`, `__role`, `__source`; `--plain/card/large` |
-| `oa-cmp` | `compare` | `__side`, `__title`, `__badge`, `__list`, `__body`, `__vs`; тон стороны — `__side--pos/neg/neutral`; `--vs`, `--pros-cons`, `--before-after` |
-| `oa-matrix` | `feature-matrix` | `oa-matrix-wrap`, `oa-matrix-scroll`, `__feature`, `__group`, `__name`, `__sub`, `__badge`, `__note`, `__footnote`; ячейки `.is-yes`, `.is-no`, `.is-hl` |
-| `oa-btn`, `oa-buttons` | `buttons`, кнопки в `cards` / `cta` | `oa-btn--primary/secondary/ghost/link/static`, `oa-btn__icon`; `oa-buttons--<size>`, `--left/center/right` |
-| `oa-cta` | `cta` | `__text`, `__title`, `__body`, `__actions`; фон — `--accent/surface/accent-soft/gradient/image` |
+| `oa-cmp` | `compare` | `__side`, `__title`, `__badge`, `__list`, `__body`, `__vs`; side tone `__side--pos/neg/neutral`; `--vs`, `--pros-cons`, `--before-after` |
+| `oa-matrix` | `feature-matrix` | `oa-matrix-wrap`, `oa-matrix-scroll`, `__feature`, `__group`, `__name`, `__sub`, `__badge`, `__note`, `__footnote`; cells `.is-yes`, `.is-no`, `.is-hl` |
+| `oa-btn`, `oa-buttons` | `buttons`, buttons in `cards` / `cta` | `oa-btn--primary/secondary/ghost/link/static`, `oa-btn__icon`; `oa-buttons--<size>`, `--left/center/right` |
+| `oa-cta` | `cta` | `__text`, `__title`, `__body`, `__actions`; background `--accent/surface/accent-soft/gradient/image` |
 | `oa-embed` | `embed` | `--video`, `--link`; `__video`, `__card`, `__thumb`, `__play`, `__info`, `__title`, `__host` |
 | `oa-dl` | `definition-list` | `oa-dl__row`; `--stacked/inline/grid` |
-| `oa-checklist`, `oa-check` | `checklist` | `__title`, `__summary`, `__count`, `__list`; `oa-check__box`, `__text`, `__label`, `__note`; статусы `--done/todo/blocked/skip` |
-| `oa-spark` | `spark` в `kpi-row`, `stats-grid` | Inline SVG с цветом `currentColor` |
+| `oa-checklist`, `oa-check` | `checklist` | `__title`, `__summary`, `__count`, `__list`; `oa-check__box`, `__text`, `__label`, `__note`; states `--done/todo/blocked/skip` |
+| `oa-spark` | `spark` in `kpi-row`, `stats-grid` | Inline SVG coloured with `currentColor` |
 
-Служебные классы общих полей: `oa-w-narrow/normal/wide/full` (ширина), `oa-hide-mobile/desktop/print` (скрытие), `oa-anchor` (невидимая точка перехода), `oa-hlink` (ссылка «#» у заголовка), `oa-top` (кнопка «наверх»).
+Utility classes for the common fields: `oa-w-narrow/normal/wide/full` (width), `oa-hide-mobile/desktop/print` (hiding), `oa-anchor` (an invisible jump target), `oa-hlink` (the "#" link next to a heading), `oa-top` (the back-to-top button).
 
 ---
 
-## `data.css` — Delta для дашбордов
+## `data.css`: delta for dashboards
 
 ```css
 /* === THEME: data — analytics dashboards === */
 
-main { max-width: 1100px; }  /* шире для плотного контента */
+main { max-width: 1100px; }  /* wider for dense content */
 
 /* compact spacing */
 .kpi-row { gap: var(--sp-3); }
@@ -306,7 +306,7 @@ tbody tr:hover { background: color-mix(in srgb, var(--accent) 5%, var(--surface)
 
 ---
 
-## `document.css` — Delta для документов
+## `document.css`: delta for documents
 
 ```css
 /* === THEME: document — long-form prose === */
@@ -329,7 +329,7 @@ body { line-height: 1.8; }
 
 ---
 
-## `promo.css` — Delta для лендингов
+## `promo.css`: delta for landing pages
 
 ```css
 /* === THEME: promo — landing pages & announcements === */
@@ -353,7 +353,7 @@ main { max-width: 1000px; }
 
 ---
 
-## `diagram.css` — Delta для диаграмм
+## `diagram.css`: delta for diagrams
 
 ```css
 /* === THEME: diagram — architecture & flow diagrams === */
@@ -370,11 +370,11 @@ main { max-width: 1000px; }
 
 ---
 
-## Цветовые маппинги
+## Colour mappings
 
-В шаблонах блоков поле `color: c1` преобразуется в CSS-переменную. Таблица маппинга:
+In block templates a `color: c1` field becomes a CSS variable. The mapping:
 
-| Значение | CSS-переменная | Light | Dark |
+| Value | CSS variable | Light | Dark |
 |----------|---------------|-------|------|
 | `accent` | `--accent` | #4f6238 | #a9c47f |
 | `pos` | `--pos` | #3f6b2a | #8fc46a |
@@ -388,9 +388,9 @@ main { max-width: 1000px; }
 | `c5` | `--c5` | #2f7a76 | #6cc4bd |
 | `c6` | `--c6` | #7a6a4f | #b9a98a |
 
-Использование в шаблоне блока:
+Use in a block template:
 ```html
 <div class="badge" style="background: var(--{{color}})">
 ```
 
-Для badge на тёмном фоне добавляется автоматически `color: white` или `color: black` через `color-contrast()` (или фиксированный `accent-fg`).
+A badge on a dark background gets `color: white` or `color: black` automatically through `color-contrast()` (or the fixed `accent-fg`).

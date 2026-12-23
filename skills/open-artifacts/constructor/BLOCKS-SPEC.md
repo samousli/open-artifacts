@@ -1,34 +1,34 @@
 # Blocks Specification
 
-Детальная спецификация каждого блока конструктора.  
-Формат: поля → типы → дефолты → пример YAML → ожидаемый HTML-результат (описание).
+The detailed specification of every constructor block.  
+Format: fields → types → defaults → YAML example → expected HTML output (described).
 
 ---
 
-## Соглашения
+## Conventions
 
-- Поля помечены `*` если **обязательные**
-- Типы: `string`, `number`, `boolean`, `enum(a|b|c)`, `Block[]` (вложенные блоки), `Item[]`
-- `color` — одно из: `accent | pos | neg | warn | c1…c6 | muted` — маппится в CSS-переменную
-- **Model-friendly aliases**: конструктор поддерживает синонимы полей, привычные LLM (например, `variant` для `kind`, `text`/`content` для `body`, `headers` для `columns`, `code` для `definition`, `title` для `heading`). Сборщик `build.mjs` автоматически валидирует схему и нормализует синонимы.
+- Fields marked `*` are **required**
+- Types: `string`, `number`, `boolean`, `enum(a|b|c)`, `Block[]` (nested blocks), `Item[]`
+- `color` is one of `accent | pos | neg | warn | c1…c6 | muted` and maps to a CSS variable
+- **Model-friendly aliases**: the constructor accepts field synonyms that LLMs tend to use (for example `variant` for `kind`, `text`/`content` for `body`, `headers` for `columns`, `code` for `definition`, `title` for `heading`). `build.mjs` validates the schema and normalises the synonyms automatically.
 
 ---
 
-## Общие поля
+## Common fields
 
-Эти поля принимает **любой** блок. Сборщик применяет их к корневому элементу блока (обёртка не добавляется, поэтому существующие CSS-селекторы не ломаются). Для `markdown` / `markdown-file` они попадают на `<div class="markdown-body">`.
+**Every** block accepts these fields. The builder applies them to the block's root element (no wrapper is added, so existing CSS selectors keep working). For `markdown` / `markdown-file` they go on `<div class="markdown-body">`.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `id` | string | авто для заголовков | Якорь блока: `href: "#id"` работает в любом `href` (cards, buttons, toc). Явные `id` резервируются первыми, автогенерация с ними не пересекается |
-| `class` | string | — | Дополнительные CSS-классы (допустимы буквы, цифры, `_`, `-`) |
-| `width` | enum(narrow\|normal\|wide\|full) | — | Ширина блока относительно колонки страницы (классы `oa-w-*`); `full` — на всю ширину окна. **У `image` поле `width` остаётся CSS-шириной** (`"80%"`, `"320px"`) |
-| `spacing` | `{top, bottom}` или одно значение | — | Внешние отступы блока: токен `sp-1…sp-8` или CSS-длина; число = px. Одно значение задаёт и верх, и низ. Допустимы также ключи `mt` / `mb` |
-| `hide` | enum(mobile\|desktop\|print) или список | — | Скрыть блок на мобильных / на десктопе / при печати (классы `oa-hide-*`) |
-| `span` | number | 1 | Сколько колонок занимает блок внутри `grid` |
-| `row_span` | number | 1 | Сколько рядов занимает блок внутри `grid` |
-| `toc_label` | string | — | Включает блок в оглавление (`toc`) под этим названием, даже если у него нет заголовка |
-| `toc_level` | number | 2 | Уровень блока в оглавлении при заданном `toc_label` |
+| `id` | string | automatic for headings | The block's anchor: `href: "#id"` works in any `href` (cards, buttons, toc). Explicit `id`s are reserved first, so generated ids never collide with them |
+| `class` | string | — | Extra CSS classes (letters, digits, `_`, `-`) |
+| `width` | enum(narrow\|normal\|wide\|full) | — | Block width relative to the page column (`oa-w-*` classes); `full` spans the whole window. **For `image`, `width` stays a CSS width** (`"80%"`, `"320px"`) |
+| `spacing` | `{top, bottom}` or one value | — | The block's outer margins: a token `sp-1…sp-8` or a CSS length; a number = px. One value sets both top and bottom. The keys `mt` / `mb` also work |
+| `hide` | enum(mobile\|desktop\|print) or a list | — | Hides the block on mobile / desktop / in print (`oa-hide-*` classes) |
+| `span` | number | 1 | How many columns the block spans inside a `grid` |
+| `row_span` | number | 1 | How many rows the block spans inside a `grid` |
+| `toc_label` | string | — | Puts the block in the table of contents (`toc`) under this label, even without a heading |
+| `toc_level` | number | 2 | The block's level in the table of contents when `toc_label` is set |
 
 ```yaml
 - type: alert
@@ -37,38 +37,38 @@
   width: wide
   spacing: { top: sp-6, bottom: sp-3 }
   hide: print
-  toc_label: "Риски"
+  toc_label: "Risks"
   kind: warning
-  body: "Не показывается в печатной версии."
+  body: "Not shown in the printed version."
 ```
 
-Автоматические якоря: заголовки `hero` (уровень 1), `text-section` и `section` (по `level`) и все заголовки Markdown (`markdown`, `markdown-file`) получают `id` из транслитерированного slug'а заголовка (`Выручка Q3` → `vyruchka-q3`). Повторы получают суффикс `-2`, `-3`. Если у корневого элемента шаблона уже есть свой `id`, а в блоке задан другой, перед блоком вставляется невидимая точка `<a class="oa-anchor" id="…">`.
+Automatic anchors: the headings of `hero` (level 1), `text-section` and `section` (by `level`) and every Markdown heading (`markdown`, `markdown-file`) get an `id` from a transliterated slug of the heading (Cyrillic `Выручка Q3` → `vyruchka-q3`). Repeats get a `-2`, `-3` suffix. If the template's root element already has its own `id` and the block sets a different one, an invisible `<a class="oa-anchor" id="…">` is inserted before the block.
 
 ---
 
-## Вложенность
+## Nesting
 
-Блоки, содержащие другие блоки, вкладываются **на любую глубину**: `section`, `grid`, `stack`, `two-columns` (`left` / `right`), а также `items[].blocks` у `tabs`, `accordion`, `steps`, `slideshow` и `cards`. Правила:
+Blocks that hold other blocks nest **to any depth**: `section`, `grid`, `stack`, `two-columns` (`left` / `right`), and `items[].blocks` in `tabs`, `accordion`, `steps`, `slideshow` and `cards`. Rules:
 
-- Валидация идёт рекурсивно; в сообщении об ошибке указан путь вида `Block #3 (blocks) → Block #2`.
-- Chart.js, Mermaid и highlight.js подключаются один раз на всю страницу, сколько бы графиков ни лежало внутри вкладок и аккордеонов.
-- Графики и диаграммы в скрытых панелях (вкладка, закрытый аккордеон, невидимый слайд) дорисовываются при показе.
-- Ограничение «`two-columns` внутри `two-columns` нельзя» снято.
+- Validation is recursive; an error message gives the path, like `Block #3 (blocks) → Block #2`.
+- Chart.js, Mermaid and highlight.js are included once per page, however many charts sit inside tabs and accordions.
+- Charts and diagrams in hidden panels (a tab, a closed accordion, a slide not on screen) are drawn when shown.
+- The old rule "no `two-columns` inside `two-columns`" no longer applies.
 
 ```yaml
 - type: section
-  title: "Итоги"
+  title: "Summary"
   blocks:
     - type: grid
       cols: 2
       blocks:
         - type: cards
           items:
-            - title: "Деталь"
+            - title: "Detail"
               blocks:
                 - type: accordion
                   items:
-                    - title: "График"
+                    - title: "Chart"
                       blocks:
                         - { type: chart-bar, labels: [A, B], datasets: [{ label: X, data: [1, 2] }] }
 ```
@@ -77,16 +77,16 @@
 
 ## `hero`
 
-Заголовочный баннер страницы. Обычно первый блок.
+The page's heading banner. Usually the first block.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `title` * | string | — | Главный заголовок (H1) |
-| `subtitle` | string | — | Подзаголовок / описание |
-| `badge` | string | — | Маленький лейбл справа от заголовка |
-| `badge_color` | color | `accent` | Цвет бейджа |
-| `align` | enum(left\|center) | `left` | Выравнивание текста |
-| `meta` | string | — | Мелкий текст под заголовком (дата, автор) |
+| `title` * | string | — | Main heading (H1) |
+| `subtitle` | string | — | Subtitle / description |
+| `badge` | string | — | A small label to the right of the heading |
+| `badge_color` | color | `accent` | Badge colour |
+| `align` | enum(left\|center) | `left` | Text alignment |
+| `meta` | string | — | Small text under the heading (date, author) |
 
 ```yaml
 - type: hero
@@ -100,24 +100,24 @@
 
 ## `kpi-row`
 
-Горизонтальная строка KPI-плиток. Адаптируется к ширине экрана (auto-fit grid).
+A horizontal row of KPI tiles. Adapts to the screen width (auto-fit grid).
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `items` * | Item[] | — | Список плиток |
-| `cols` | number | auto | Макс. количество колонок (1–6) |
+| `items` * | Item[] | — | The tiles |
+| `cols` | number | auto | Maximum number of columns (1–6) |
 
 **Item fields:**
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `label` * | string | — | Название метрики |
-| `value` * | string | — | Значение (строка, форматирование на стороне агента) |
-| `delta` | string | — | Изменение (+18%, −3 pts) |
-| `trend` | enum(up\|down\|neutral) | neutral | Направление тренда → цвет |
-| `suffix` | string | — | Единица измерения (показывается мелко рядом с value) |
-| `icon` | string | — | Unicode-эмодзи или символ (💰, 👤) |
-| `spark` | number[] | — | Мини-график (sparkline): inline SVG, строится при сборке без Chart.js; нужно минимум 2 числа |
+| `label` * | string | — | Metric name |
+| `value` * | string | — | Value (a string; the agent formats it) |
+| `delta` | string | — | Change (+18%, −3 pts) |
+| `trend` | enum(up\|down\|neutral) | neutral | Trend direction → colour |
+| `suffix` | string | — | Unit (shown small next to the value) |
+| `icon` | string | — | A Unicode emoji or symbol (💰, 👤) |
+| `spark` | number[] | — | A sparkline: inline SVG built at build time without Chart.js; needs at least 2 numbers |
 
 ```yaml
 - type: kpi-row
@@ -137,14 +137,14 @@
 
 ## `stats-grid`
 
-Сетка карточек со статистикой — аналог kpi-row, но с другим визуальным акцентом (большие числа, иконки).
+A grid of stat cards, like kpi-row but with a different emphasis (large numbers, icons).
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `items` * | Item[] | — | Список карточек |
-| `cols` | number | 3 | Количество колонок |
+| `items` * | Item[] | — | The cards |
+| `cols` | number | 3 | Number of columns |
 
-**Item fields:** `label`, `value`, `icon`, `color` (accent цифры), `spark` (number[], минимум 2 числа: мини-график sparkline в виде inline SVG)
+**Item fields:** `label`, `value`, `icon`, `color` (accent for the number), `spark` (number[], at least 2 numbers: an inline SVG sparkline)
 
 ```yaml
 - type: stats-grid
@@ -164,17 +164,17 @@
 
 ## `table`
 
-HTML-таблица. Поддерживает опциональную JS-сортировку (без внешних библиотек).
+An HTML table, with optional JS sorting (no external libraries).
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `columns` * | string[] | — | Заголовки колонок |
-| `rows` * | string[][] | — | Строки данных |
-| `caption` | string | — | Подпись таблицы (над ней) |
-| `sortable` | boolean | false | Включить JS-сортировку по клику на заголовок |
-| `striped` | boolean | true | Чередующиеся строки |
-| `compact` | boolean | false | Уменьшенные отступы |
-| `highlight_col` | number | — | Индекс колонки для выделения (0-based) |
+| `columns` * | string[] | — | Column headings |
+| `rows` * | string[][] | — | Data rows |
+| `caption` | string | — | Table caption (above it) |
+| `sortable` | boolean | false | Sort by clicking a heading (JS) |
+| `striped` | boolean | true | Alternating row shading |
+| `compact` | boolean | false | Tighter padding |
+| `highlight_col` | number | — | Index of a column to highlight (0-based) |
 
 ```yaml
 - type: table
@@ -191,19 +191,19 @@ HTML-таблица. Поддерживает опциональную JS-сор
 
 ## `chart-bar`
 
-Столбчатая диаграмма (Chart.js UMD с cdnjs).
+A bar chart (Chart.js UMD from cdnjs).
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `title` | string | — | Заголовок диаграммы |
-| `labels` * | string[] | — | Подписи по оси X |
-| `datasets` * | Dataset[] | — | Один или несколько датасетов |
-| `height` | number | 300 | Высота canvas в px |
-| `stacked` | boolean | false | Стакированные столбцы |
-| `horizontal` | boolean | false | Горизонтальные столбцы |
-| `monochrome` | boolean | false | Один датасет по умолчанию красится по столбцам из палитры (`--c1…--c6`); `true` или явный `color` у датасета оставляет один цвет |
+| `title` | string | — | Chart title |
+| `labels` * | string[] | — | X-axis labels |
+| `datasets` * | Dataset[] | — | One or more datasets |
+| `height` | number | 300 | Canvas height in px |
+| `stacked` | boolean | false | Stacked bars |
+| `horizontal` | boolean | false | Horizontal bars |
+| `monochrome` | boolean | false | By default a single dataset is coloured per bar from the palette (`--c1…--c6`); `true`, or an explicit `color` on the dataset, keeps one colour |
 
-**Dataset fields:** `label`, `data` (number[]), `color` (маппится в --c1…--c6)
+**Dataset fields:** `label`, `data` (number[]), `color` (maps to --c1…--c6)
 
 ```yaml
 - type: chart-bar
@@ -222,19 +222,19 @@ HTML-таблица. Поддерживает опциональную JS-сор
 
 ## `chart-line`
 
-Линейный график (Chart.js UMD).
+A line chart (Chart.js UMD).
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `title` | string | — | Заголовок |
-| `labels` * | string[] | — | Ось X |
-| `datasets` * | Dataset[] | — | Датасеты |
-| `height` | number | 300 | Высота canvas |
-| `fill` | boolean | false | Заливка под линией |
-| `tension` | number | 0.3 | Сглаживание линии (0–1) |
-| `monochrome` | boolean | false | Один датасет по умолчанию красится по сегментам и точкам из палитры; `true` или явный `color` оставляет один цвет |
-| `y_min` | number | — | Минимум оси Y |
-| `y_max` | number | — | Максимум оси Y |
+| `title` | string | — | Title |
+| `labels` * | string[] | — | X axis |
+| `datasets` * | Dataset[] | — | Datasets |
+| `height` | number | 300 | Canvas height |
+| `fill` | boolean | false | Fill under the line |
+| `tension` | number | 0.3 | Line smoothing (0–1) |
+| `monochrome` | boolean | false | By default a single dataset is coloured per segment and point from the palette; `true`, or an explicit `color`, keeps one colour |
+| `y_min` | number | — | Y-axis minimum |
+| `y_max` | number | — | Y-axis maximum |
 
 ```yaml
 - type: chart-line
@@ -250,15 +250,15 @@ HTML-таблица. Поддерживает опциональную JS-сор
 
 ## `chart-pie`
 
-Круговая или кольцевая диаграмма (Chart.js UMD).
+A pie or doughnut chart (Chart.js UMD).
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `title` | string | — | Заголовок |
-| `labels` * | string[] | — | Сегменты |
-| `data` * | number[] | — | Значения |
-| `donut` | boolean | false | Кольцевой вариант |
-| `height` | number | 280 | Высота canvas |
+| `title` | string | — | Title |
+| `labels` * | string[] | — | Segments |
+| `data` * | number[] | — | Values |
+| `donut` | boolean | false | Doughnut variant |
+| `height` | number | 280 | Canvas height |
 
 ```yaml
 - type: chart-pie
@@ -272,12 +272,12 @@ HTML-таблица. Поддерживает опциональную JS-сор
 
 ## `mermaid-diagram`
 
-Встраивает Mermaid-диаграмму через `mermaid.js` UMD (cdnjs/jsdelivr).
+Embeds a Mermaid diagram with `mermaid.js` UMD (cdnjs/jsdelivr; served by the instance when rendered on the server).
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `definition` * | string | — | Mermaid-разметка (multiline YAML `\|`) |
-| `caption` | string | — | Подпись под диаграммой |
+| `definition` * | string | — | Mermaid source (multiline YAML `\|`) |
+| `caption` | string | — | Caption under the diagram |
 
 ```yaml
 - type: mermaid-diagram
@@ -294,14 +294,14 @@ HTML-таблица. Поддерживает опциональную JS-сор
 
 ## `text-section`
 
-Секция с заголовком и текстом. Тело поддерживает Markdown (конвертируется на этапе сборки через `marked`).
+A section with a heading and text. The body supports Markdown (converted at build time with `marked`).
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `heading` | string | — | Заголовок секции |
-| `level` | number (1–4) | 2 | Уровень heading (h2, h3…) |
-| `body` * | string | — | Текст (Markdown) |
-| `lead` | boolean | false | Первый абзац крупнее (lead paragraph) |
+| `heading` | string | — | Section heading |
+| `level` | number (1–4) | 2 | Heading level (h2, h3…) |
+| `body` * | string | — | Text (Markdown) |
+| `lead` | boolean | false | Larger first paragraph (lead paragraph) |
 
 ```yaml
 - type: text-section
@@ -319,14 +319,14 @@ HTML-таблица. Поддерживает опциональную JS-сор
 
 ## `markdown`
 
-**Вставка готового Markdown-контента прямо в YAML.** Используй когда у тебя уже есть написанный MD-текст (отчёт, анализ, README) и нужно вставить его как блок внутри артефакта — рядом с другими блоками (KPI, таблицами и т.д.).
+**Ready-made Markdown, directly in the YAML.** Use it when you already have written Markdown (a report, an analysis, a README) and want it as one block of the artifact, next to other blocks (KPIs, tables and so on).
 
-Отличие от `text-section`: нет отдельного заголовочного поля — весь контент уже содержит свои заголовки. Поддерживаются все стандартные MD-элементы: h1–h6, списки, таблицы, цитаты, code, bold, italic.
+Unlike `text-section` there is no separate heading field: the content carries its own headings. All standard Markdown works: h1–h6, lists, tables, quotes, code, bold, italic.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `content` * | string | — | Markdown-текст (multiline YAML `\|`) |
-| `class` | string | — | Доп. CSS-класс на обёртке (для кастомизации через `raw.css`) |
+| `content` * | string | — | Markdown text (multiline YAML `\|`) |
+| `class` | string | — | Extra CSS class on the wrapper (for styling through `raw.css`) |
 
 ```yaml
 - type: markdown
@@ -348,21 +348,21 @@ HTML-таблица. Поддерживает опциональную JS-сор
     For detailed breakdown see the [appendix](#appendix).
 ```
 
-> **Когда использовать `markdown` vs `text-section`:**  
-> - `text-section` — когда у тебя есть отдельный заголовок и короткий текст  
-> - `markdown` — когда у тебя уже готовый MD-документ или его фрагмент с собственной структурой заголовков
+> **When to use `markdown` and when `text-section`:**  
+> - `text-section`: you have a separate heading and a short text  
+> - `markdown`: you already have a Markdown document or a part of one with its own headings
 
 ---
 
 ## `markdown-file`
 
-**Загрузка целого MD-файла с диска.** Главный блок для вставки готовых больших отчётов — агент пишет MD-файл, потом ссылается на него в спецификации. Никакого копирования контента в YAML.
+**Loads a whole Markdown file from disk.** The main block for large finished reports: the agent writes a Markdown file and refers to it from the spec, with no copying into the YAML.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `path` * | string | — | Путь к MD-файлу (абсолютный или относительно spec.yaml) |
-| `strip_frontmatter` | boolean | true | Убрать YAML frontmatter (`---…---`) перед рендерингом |
-| `class` | string | — | Доп. CSS-класс на обёртке |
+| `path` * | string | — | Path to the Markdown file (absolute, or relative to spec.yaml) |
+| `strip_frontmatter` | boolean | true | Remove YAML frontmatter (`---…---`) before rendering |
+| `class` | string | — | Extra CSS class on the wrapper |
 
 ```yaml
 - type: markdown-file
@@ -371,17 +371,17 @@ HTML-таблица. Поддерживает опциональную JS-сор
 ```
 
 ```yaml
-# Также работает относительный путь от spec.yaml:
+# A path relative to spec.yaml works too:
 - type: markdown-file
   path: ./reports/q3-analysis.md
 ```
 
-> **Типичный workflow агента:**
-> 1. Агент пишет отчёт в `/tmp/report.md`
-> 2. Создаёт минимальный `spec.yaml` с одним `markdown-file` блоком (+ опционально hero/kpi сверху)
-> 3. Запускает `build.mjs spec.yaml --share`
+> **Typical agent workflow:**
+> 1. The agent writes the report to `/tmp/report.md`
+> 2. Writes a minimal `spec.yaml` with one `markdown-file` block (optionally with a hero/kpi above it)
+> 3. Runs `build.mjs spec.yaml --share`
 
-**Пример комбинированной спецификации** — KPI сверху, полный MD-отчёт ниже:
+**A combined spec example**: KPIs at the top, the full Markdown report below:
 
 ```yaml
 title: "Q3 Full Report"
@@ -415,18 +415,18 @@ blocks:
 
 ---
 
-## Passthrough mode (без `blocks`)
+## Passthrough mode (no `blocks`)
 
-Если агенту нужно опубликовать **весь MD-файл как артефакт** — без блоков сверху — можно использовать поле `source` на верхнем уровне спецификации вместо `blocks`:
+If the agent needs to publish **a whole Markdown file as the artifact**, with no blocks above it, use a top-level `source` field in the spec instead of `blocks`:
 
 ```yaml
 title: "Q3 Analysis Report"
 layout: document
 lang: en
-source: /tmp/q3-analysis.md   # путь к MD-файлу, blocks не нужны
+source: /tmp/q3-analysis.md   # path to the Markdown file; no blocks needed
 ```
 
-Это самый короткий вариант для готового отчёта. Сборщик читает файл, рендерит через `marked` и оборачивает в HTML с темой `document` (или любой другой). YAML frontmatter обрезается автоматически.
+This is the shortest option for a finished report. The builder reads the file, renders it with `marked` and wraps it in HTML with the `document` layout (or any other). YAML frontmatter is removed automatically.
 
 ---
 
@@ -434,34 +434,34 @@ source: /tmp/q3-analysis.md   # путь к MD-файлу, blocks не нужн�
 
 ## `alert`
 
-Блок предупреждения / заметки / успеха. Обязательно наличие хотя бы одного из полей `body` (или `text`) либо `title` (иначе алерт не имеет контента).
+A warning / note / success block. It needs at least one of `body` (or `text`) or `title` (otherwise the alert has no content).
 
-| Поле | Тип | Дефолт | Алиасы (синонимы) | Описание |
+| Field | Type | Default | Aliases (synonyms) | Description |
 |------|-----|--------|-------------------|----------|
-| `kind` | enum(info\|warning\|error\|success) | info | `variant`, `type`, `status`, `severity` | Тип (также понимает `warn` → `warning`, `danger` → `error`) |
-| `title` | string | — | `heading`, `header` | Заголовок |
-| `body` | string | — | `text`, `content`, `message`, `description` | Текст (Markdown) |
-| `icon` | string | авто | — | Кастомная иконка/эмодзи (дефолт: ℹ️, ⚠️, ❌, ✅) |
+| `kind` | enum(info\|warning\|error\|success) | info | `variant`, `type`, `status`, `severity` | Kind (also accepts `warn` → `warning`, `danger` → `error`) |
+| `title` | string | — | `heading`, `header` | Title |
+| `body` | string | — | `text`, `content`, `message`, `description` | Text (Markdown) |
+| `icon` | string | automatic | — | A custom icon/emoji (default: ℹ️, ⚠️, ❌, ✅) |
 
 ```yaml
 - type: alert
-  kind: warning # или variant: warning
+  kind: warning # or variant: warning
   title: "Data lag"
-  body: "Figures for Sep 30 may shift by up to 2% once invoices are reconciled." # или text: "..."
+  body: "Figures for Sep 30 may shift by up to 2% once invoices are reconciled." # or text: "..."
 ```
 
 ---
 
 ## `code-block`
 
-Блок кода с подсветкой синтаксиса (highlight.js UMD cdnjs, только если хотя бы один `code-block` в документе — скрипт подключает его один раз).
+A code block with syntax highlighting (highlight.js UMD from cdnjs, included once and only when the document has at least one `code-block`).
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `lang` | string | plaintext | Язык для подсветки |
-| `code` * | string | — | Код (multiline YAML `\|`) |
-| `caption` | string | — | Подпись под блоком |
-| `line_numbers` | boolean | false | Показывать номера строк |
+| `lang` | string | plaintext | Language to highlight |
+| `code` * | string | — | The code (multiline YAML `\|`) |
+| `caption` | string | — | Caption under the block |
+| `line_numbers` | boolean | false | Show line numbers |
 
 ```yaml
 - type: code-block
@@ -476,38 +476,38 @@ source: /tmp/q3-analysis.md   # путь к MD-файлу, blocks не нужн�
 
 ## `image`
 
-Изображение из URL, `data:` URI или локального файла (автоматически инлайнится в base64).
+An image from a URL, a `data:` URI or a local file (inlined as base64 automatically).
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `src` * | string | — | URL, data:image/... или локальный путь (авто-инлайн в base64) |
-| `alt` | string | `caption` / имя файла | Alt-текст (доступность) |
-| `title` | string | — | Заголовок **над** картинкой (раньше был синонимом `caption`) |
-| `caption` | string (Markdown) | — | Подпись под картинкой; поддерживает inline-Markdown |
-| `credit` | string | — | Источник / автор, мелким шрифтом в подписи |
-| `link` | string | — | Картинка становится ссылкой (`https://…`, `#anchor`); алиас `href`. Внешние ссылки открываются в новой вкладке |
-| `width` | string | 100% | **CSS-ширина** (px, %, auto) — не путать с общим полем `width` других блоков |
-| `height` | string/number | — | Высота (число = px); вместе с ней применяется `fit` |
-| `aspect` | string | — | Пропорции: `"16:9"`, `"4/3"`, `1.5` |
-| `fit` | enum(cover\|contain) | cover | Как вписывать картинку при заданных `aspect` / `height` |
-| `align` | enum(left\|center\|right) | center | Выравнивание |
-| `float` | enum(left\|right) | — | Обтекание текстом на десктопе; без `width` занимает 45% |
-| `zoomable` | boolean | false | Увеличение на весь экран по клику (lightbox) |
-| `group` | string | — | Имя группы lightbox: картинки с одинаковым `group` листаются стрелками как галерея |
-| `rounded` | boolean | true | `false` — прямые углы |
-| `border` | boolean | false | Рамка |
-| `shadow` | boolean | false | Тень |
-| `lazy` | boolean | true | Ленивая загрузка (`loading="lazy"`) |
+| `src` * | string | — | A URL, data:image/... or a local path (inlined as base64 automatically) |
+| `alt` | string | `caption` / file name | Alt text (accessibility) |
+| `title` | string | — | A heading **above** the image (it used to be a synonym of `caption`) |
+| `caption` | string (Markdown) | — | Caption under the image; supports inline Markdown |
+| `credit` | string | — | Source / author, in small type in the caption |
+| `link` | string | — | Makes the image a link (`https://…`, `#anchor`); alias `href`. External links open in a new tab |
+| `width` | string | 100% | **A CSS width** (px, %, auto); not the common `width` field of other blocks |
+| `height` | string/number | — | Height (a number = px); `fit` applies with it |
+| `aspect` | string | — | Proportions: `"16:9"`, `"4/3"`, `1.5` |
+| `fit` | enum(cover\|contain) | cover | How the image fits when `aspect` / `height` is set |
+| `align` | enum(left\|center\|right) | center | Alignment |
+| `float` | enum(left\|right) | — | Text wraps around it on desktop; without `width` it takes 45% |
+| `zoomable` | boolean | false | Opens full screen on click (lightbox) |
+| `group` | string | — | Lightbox group name: images with the same `group` page with arrows like a gallery |
+| `rounded` | boolean | true | `false` for square corners |
+| `border` | boolean | false | Border |
+| `shadow` | boolean | false | Shadow |
+| `lazy` | boolean | true | Lazy loading (`loading="lazy"`) |
 
-> **Изменение в 0.13.0:** `title` больше не синоним `caption`. Если раньше подпись задавалась через `title`, переименуйте поле в `caption`.
+> **Changed in 0.13.0:** `title` is no longer a synonym of `caption`. If you set a caption with `title` before, rename the field to `caption`.
 
-**Lightbox** (общий для `image`, `gallery`, `slideshow`, `cards`): листание группы стрелками на экране, клавишами ← / →, свайпом; подпись и счётчик «3 / 12»; клик по картинке — zoom 2× с перетаскиванием (drag-to-pan); закрытие по Esc или клику по фону. Модуль подключается только если на странице есть хотя бы один `zoomable`.
+**Lightbox** (shared by `image`, `gallery`, `slideshow`, `cards`): page through the group with on-screen arrows, the ← / → keys or a swipe; caption and a "3 / 12" counter; clicking the image zooms 2× with drag-to-pan; Esc or a click on the backdrop closes it. The module is included only when the page has at least one `zoomable`.
 
 ```yaml
 - type: image
   src: "https://example.com/af/token123"
   alt: "Q3 revenue trend chart"
-  title: "Динамика выручки"
+  title: "Revenue trend"
   caption: "Source: *Salesforce export*, 2026-09-15"
   credit: "Finance team"
   width: "80%"
@@ -521,15 +521,15 @@ source: /tmp/q3-analysis.md   # путь к MD-файлу, blocks не нужн�
 
 ## `two-columns`
 
-Двухколонный лейаут. Каждая колонка — список блоков (любых типов, в том числе вложенные контейнеры). Частный случай блока `grid` с двумя колонками; остаётся отдельным типом для совместимости.
+A two-column layout. Each column is a list of blocks (of any type, nested containers included). A special case of `grid` with two columns, kept as its own type for compatibility.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `left` * | Block[] | — | Блоки в левой колонке |
-| `right` * | Block[] | — | Блоки в правой колонке |
-| `ratio` | string | 1:1 | Пропорция (1:2, 2:3, etc.) |
-| `gap` | number | 24 | Отступ между колонками (px) |
-| `breakpoint` | number | 640 | Ширина (px) для переключения в одну колонку |
+| `left` * | Block[] | — | Blocks in the left column |
+| `right` * | Block[] | — | Blocks in the right column |
+| `ratio` | string | 1:1 | Proportion (1:2, 2:3, etc.) |
+| `gap` | number | 24 | Gap between the columns (px) |
+| `breakpoint` | number | 640 | Width (px) below which it becomes one column |
 
 ```yaml
 - type: two-columns
@@ -549,16 +549,16 @@ source: /tmp/q3-analysis.md   # путь к MD-файлу, blocks не нужн�
 
 ## `tabs`
 
-Переключаемые вкладки (JS встроен в шаблон, без внешних зависимостей).
+Switchable tabs (the JS is built into the template, with no external dependencies).
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `items` * | TabItem[] | — | Вкладки |
-| `default` | number | 0 | Индекс активной вкладки по умолчанию |
+| `items` * | TabItem[] | — | The tabs |
+| `default` | number | 0 | Index of the tab open by default |
 
 **TabItem fields:**
-- `label` * — string: название вкладки
-- `blocks` * — Block[]: содержимое вкладки (любые блоки, в том числе вложенные контейнеры)
+- `label` * — string: the tab's name
+- `blocks` * — Block[]: the tab's content (any blocks, nested containers included)
 
 ```yaml
 - type: tabs
@@ -578,17 +578,17 @@ source: /tmp/q3-analysis.md   # путь к MD-файлу, blocks не нужн�
 
 ## `timeline`
 
-Вертикальная хронология событий.
+A vertical timeline of events.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `items` * | TimelineItem[] | — | События |
+| `items` * | TimelineItem[] | — | The events |
 
 **TimelineItem fields:**
-- `date` * — string: дата или метка времени
-- `title` * — string: заголовок события
-- `body` — string: описание (Markdown)
-- `status` — enum(done\|active\|pending): иконка/цвет точки
+- `date` * — string: a date or time label
+- `title` * — string: the event's title
+- `body` — string: description (Markdown)
+- `status` — enum(done\|active\|pending): the dot's icon/colour
 
 ```yaml
 - type: timeline
@@ -607,18 +607,18 @@ source: /tmp/q3-analysis.md   # путь к MD-файлу, blocks не нужн�
 
 ## `progress-bars`
 
-Набор прогресс-баров (горизонтальных).
+A set of horizontal progress bars.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `items` * | ProgressItem[] | — | Список баров |
+| `items` * | ProgressItem[] | — | The bars |
 
 **ProgressItem fields:**
 - `label` * — string
 - `value` * — number
 - `max` — number (default: 100)
 - `color` — color (default: accent)
-- `show_value` — boolean (default: true): показывать число справа
+- `show_value` — boolean (default: true): show the number on the right
 
 ```yaml
 - type: progress-bars
@@ -638,40 +638,40 @@ source: /tmp/q3-analysis.md   # путь к MD-файлу, blocks не нужн�
 
 ## `cards`
 
-Сетка карточек: заголовок, текст, изображение, бейдж, теги, кнопки, ссылка и вложенные блоки. Заменяет `list-cards`; тип `list-cards` (и `card`) остаётся рабочим алиасом того же блока, старые spec-файлы собираются без изменений.
+A grid of cards: title, text, image, badge, tags, buttons, link and nested blocks. Replaces `list-cards`; the type `list-cards` (and `card`) remains a working alias of the same block, so old spec files build unchanged.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `items` * | CardItem[] | — | Список карточек |
-| `cols` | number | 3 | Количество колонок |
-| `variant` | enum(elevated\|outline\|flat\|accent) | elevated | Оформление карточек |
-| `layout` | enum(grid\|list\|scroll) | grid | Сетка, вертикальный список или горизонтальная лента |
-| `equal_height` | boolean | false | Выровнять карточки по высоте |
-| `image_aspect` | string | — | Пропорции изображений карточек (`"16:9"`) |
-| `align` | enum(left\|center\|right) | left | Выравнивание текста |
+| `items` * | CardItem[] | — | The cards |
+| `cols` | number | 3 | Number of columns |
+| `variant` | enum(elevated\|outline\|flat\|accent) | elevated | Card style |
+| `layout` | enum(grid\|list\|scroll) | grid | A grid, a vertical list or a horizontal strip |
+| `equal_height` | boolean | false | Make the cards the same height |
+| `image_aspect` | string | — | Proportions of the card images (`"16:9"`) |
+| `align` | enum(left\|center\|right) | left | Text alignment |
 
 **CardItem fields:**
 
-| Поле | Тип | Описание |
+| Field | Type | Description |
 |------|-----|----------|
-| `title` * | string | Заголовок |
-| `subtitle` | string | Подзаголовок |
-| `body` | string (Markdown) | Текст |
-| `image` | string | URL или локальный файл (инлайнится) |
-| `image_position` | enum(top\|left\|background) | Положение изображения (дефолт `top`) |
-| `image_alt` | string | Alt-текст (дефолт — `title`) |
-| `zoomable` | boolean | Открывать изображение в lightbox |
-| `icon` | string | Эмодзи / символ |
-| `badge`, `badge_color` | string, color | Бейдж (цвет по умолчанию `accent`) |
-| `tags` | string[] | Теги |
-| `meta` | string | Мелкая строка (дата, автор) |
-| `href` | string | Ссылка. Без `link_label`, `buttons` и `blocks` вся карточка становится кликабельной |
-| `link_label` | string | Текст отдельной ссылки внизу (дефолт «Open» / «Подробнее») |
-| `new_tab` | boolean | Принудительно открыть в новой вкладке (внешние `http(s)` — всегда в новой) |
-| `buttons` | Button[] | Кнопки (формат как у блока `buttons`) |
-| `footer` | string | Подвал карточки |
-| `color` | color | Цвет акцентной полосы |
-| `blocks` | Block[] | Вложенное содержимое |
+| `title` * | string | Title |
+| `subtitle` | string | Subtitle |
+| `body` | string (Markdown) | Text |
+| `image` | string | A URL or a local file (inlined) |
+| `image_position` | enum(top\|left\|background) | Where the image goes (default `top`) |
+| `image_alt` | string | Alt text (default: `title`) |
+| `zoomable` | boolean | Open the image in the lightbox |
+| `icon` | string | Emoji / symbol |
+| `badge`, `badge_color` | string, color | Badge (default colour `accent`) |
+| `tags` | string[] | Tags |
+| `meta` | string | A small line (date, author) |
+| `href` | string | Link. Without `link_label`, `buttons` and `blocks` the whole card is clickable |
+| `link_label` | string | Text of a separate link at the bottom (default "Open") |
+| `new_tab` | boolean | Force a new tab (external `http(s)` links always open in a new one) |
+| `buttons` | Button[] | Buttons (same format as the `buttons` block) |
+| `footer` | string | Card footer |
+| `color` | color | Colour of the accent strip |
+| `blocks` | Block[] | Nested content |
 
 ```yaml
 - type: cards
@@ -699,12 +699,12 @@ source: /tmp/q3-analysis.md   # путь к MD-файлу, blocks не нужн�
 
 ## `badge-row`
 
-Горизонтальный ряд бейджей/тегов.
+A horizontal row of badges/tags.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `items` * | BadgeItem[] | — | Бейджи |
-| `align` | enum(left\|center\|right) | left | Выравнивание |
+| `items` * | BadgeItem[] | — | The badges |
+| `align` | enum(left\|center\|right) | left | Alignment |
 
 **BadgeItem fields:**
 - `label` * — string
@@ -726,11 +726,11 @@ source: /tmp/q3-analysis.md   # путь к MD-файлу, blocks не нужн�
 
 ## `divider`
 
-Горизонтальная линия-разделитель.
+A horizontal divider line.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `label` | string | — | Текст в центре разделителя |
+| `label` | string | — | Text in the middle of the divider |
 
 ```yaml
 - type: divider
@@ -741,11 +741,11 @@ source: /tmp/q3-analysis.md   # путь к MD-файлу, blocks не нужн�
 
 ## `spacer`
 
-Пустой вертикальный отступ.
+Empty vertical space.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `size` | string | sp-5 (24px) | CSS-значение или sp-токен (sp-1…sp-8) |
+| `size` | string | sp-5 (24px) | A CSS value or an sp token (sp-1…sp-8) |
 
 ```yaml
 - type: spacer
@@ -756,25 +756,25 @@ source: /tmp/q3-analysis.md   # путь к MD-файлу, blocks не нужн�
 
 ## `section`
 
-Контейнер с необязательной шапкой (eyebrow, заголовок, подзаголовок) и произвольными вложенными блоками. Алиасы типа: `container`, `wrapper`. Заголовок получает автоматический `id` и попадает в оглавление. `section` с `body` / `text` и без `blocks` по-прежнему трактуется как `text-section`.
+A container with an optional header (eyebrow, title, subtitle) and any nested blocks. Type aliases: `container`, `wrapper`. The title gets an automatic `id` and appears in the table of contents. A `section` with `body` / `text` and no `blocks` is still read as `text-section`.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `blocks` * | Block[] | — | Вложенные блоки (алиасы: `items`, `children`, `content`) |
-| `title` | string | — | Заголовок секции |
-| `subtitle` | string | — | Подзаголовок |
-| `eyebrow` | string | — | Надпись над заголовком |
-| `level` | number | 2 | Уровень заголовка (1–6), он же уровень в оглавлении |
-| `background` | enum(none\|surface\|accent-soft\|gradient) или картинка | none | Фон; любое другое значение — URL или локальный файл, используется как `background-image` |
-| `padding` | string/number | — | Внутренний отступ: токен `sp-*` или CSS-длина (число = px) |
-| `border` | boolean | false | Рамка |
-| `align` | enum(left\|center\|right) | left | Выравнивание текста шапки |
+| `blocks` * | Block[] | — | Nested blocks (aliases: `items`, `children`, `content`) |
+| `title` | string | — | Section title |
+| `subtitle` | string | — | Subtitle |
+| `eyebrow` | string | — | A label above the title |
+| `level` | number | 2 | Heading level (1–6), also its level in the table of contents |
+| `background` | enum(none\|surface\|accent-soft\|gradient) or an image | none | Background; any other value is a URL or a local file used as `background-image` |
+| `padding` | string/number | — | Inner padding: an `sp-*` token or a CSS length (a number = px) |
+| `border` | boolean | false | Border |
+| `align` | enum(left\|center\|right) | left | Alignment of the header text |
 
 ```yaml
 - type: section
-  eyebrow: "Раздел 2"
-  title: "Результаты"
-  subtitle: "Ключевые цифры квартала"
+  eyebrow: "Part 2"
+  title: "Results"
+  subtitle: "The quarter's key figures"
   background: surface
   padding: sp-6
   width: full
@@ -787,18 +787,18 @@ source: /tmp/q3-analysis.md   # путь к MD-файлу, blocks не нужн�
 
 ## `grid`
 
-Сетка из вложенных блоков. Частный случай: `two-columns` — сетка из двух колонок с `left` / `right`; он остаётся отдельным блоком без изменений. Тип `columns` с `blocks` трактуется как `grid`, без `blocks` — как `two-columns`; `grid` с `items` и без `blocks` по-прежнему означает `stats-grid`.
+A grid of nested blocks. A special case: `two-columns` is a two-column grid with `left` / `right`, and it stays a separate, unchanged block. The type `columns` with `blocks` is read as `grid`, without `blocks` as `two-columns`; `grid` with `items` and no `blocks` still means `stats-grid`.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `blocks` * | Block[] | — | Ячейки сетки (алиасы: `items`, `children`, `content`) |
-| `cols` | number \| string | auto | Число колонок, строка треков (`"2fr 1fr"`, `"200px 1fr"`) или `auto` (колонки по `min`) |
-| `min` | string/number | 240px | Минимальная ширина колонки при `cols: auto` |
-| `gap` | string/number | — | Промежуток (`sp-*` или CSS-длина) |
-| `align` | enum(start\|center\|end\|stretch) | — | Вертикальное выравнивание ячеек |
-| `cols_mobile` | number | 1 | Число колонок на узких экранах |
+| `blocks` * | Block[] | — | The grid cells (aliases: `items`, `children`, `content`) |
+| `cols` | number \| string | auto | A column count, a track string (`"2fr 1fr"`, `"200px 1fr"`) or `auto` (columns by `min`) |
+| `min` | string/number | 240px | Minimum column width with `cols: auto` |
+| `gap` | string/number | — | Gap (`sp-*` or a CSS length) |
+| `align` | enum(start\|center\|end\|stretch) | — | Vertical alignment of the cells |
+| `cols_mobile` | number | 1 | Number of columns on narrow screens |
 
-Дочерние блоки управляют своим размещением через общие поля `span` (колонки) и `row_span` (ряды).
+Child blocks control their placement with the common fields `span` (columns) and `row_span` (rows).
 
 ```yaml
 - type: grid
@@ -807,24 +807,24 @@ source: /tmp/q3-analysis.md   # путь к MD-файлу, blocks не нужн�
   blocks:
     - { type: chart-line, labels: [Q1, Q2], datasets: [{ label: Sales, data: [3, 5] }], span: 1, row_span: 2 }
     - { type: kpi-row, items: [{ label: NPS, value: "62" }] }
-    - { type: alert, kind: info, body: "Справа два блока." }
+    - { type: alert, kind: info, body: "Two blocks on the right." }
 ```
 
 ---
 
 ## `stack`
 
-Flex-контейнер: ряд или колонка вложенных блоков. Алиасы типа: `row`, `flex`.
+A flex container: a row or column of nested blocks. Type aliases: `row`, `flex`.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `blocks` * | Block[] | — | Вложенные блоки |
-| `direction` | enum(row\|column) | column | Направление (синонимы: `horizontal`, `vertical`) |
-| `gap` | string/number | — | Промежуток |
+| `blocks` * | Block[] | — | Nested blocks |
+| `direction` | enum(row\|column) | column | Direction (synonyms: `horizontal`, `vertical`) |
+| `gap` | string/number | — | Gap |
 | `align` | enum(start\|center\|end\|stretch\|baseline) | — | `align-items` |
 | `justify` | enum(start\|center\|end\|between\|around) | — | `justify-content` |
-| `wrap` | boolean | true | `false` — не переносить элементы и не сворачивать `row` в колонку на мобильных |
-| `fill` | boolean | false | Дочерние блоки делят ширину поровну |
+| `wrap` | boolean | true | `false`: don't wrap items, and don't fold a `row` into a column on mobile |
+| `fill` | boolean | false | Child blocks share the width equally |
 
 ```yaml
 - type: stack
@@ -834,42 +834,42 @@ Flex-контейнер: ряд или колонка вложенных бло�
   justify: between
   blocks:
     - { type: badge-row, items: [Beta, Internal] }
-    - { type: buttons, items: [{ label: "Открыть", href: "#details" }] }
+    - { type: buttons, items: [{ label: "Open", href: "#details" }] }
 ```
 
 ---
 
 ## `anchor`
 
-Невидимая точка перехода. Нужна, когда якорь должен стоять там, где нет заголовка.
+An invisible jump target, for an anchor where there is no heading.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `id` * | string | — | Идентификатор (алиасы: `name`, `target`) |
-| `label` | string | — | Если задан, точка попадает в оглавление под этим названием |
+| `id` * | string | — | Identifier (aliases: `name`, `target`) |
+| `label` | string | — | If set, the anchor appears in the table of contents under this label |
 
 ```yaml
 - type: anchor
   id: pricing
-  label: "Тарифы"
+  label: "Pricing"
 ```
 
 ---
 
 ## `toc`
 
-Оглавление, собираемое из заголовков и/или помеченных блоков страницы. Алиасы типа: `contents`, `table-of-contents`. Строится в два прохода: на месте блока остаётся заглушка, которая заменяется списком после рендера всей страницы, поэтому оглавление видит заголовки, которые идут после него.
+A table of contents built from the page's headings and/or marked blocks. Type aliases: `contents`, `table-of-contents`. Built in two passes: a placeholder stays where the block is and is replaced by the list after the whole page renders, so the table of contents sees headings that come after it.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `title` | string | «Contents» / «Содержание» | Заголовок оглавления (язык берётся из `spec.lang`); пустая строка — без заголовка |
-| `variant` | enum(inline\|sticky\|sidebar) | inline | `inline` — обычный список; `sticky` — липкая полоса сверху с пунктами верхнего уровня; `sidebar` — боковая колонка рядом с `main` на широких экранах, на узких превращается в inline |
-| `min_level` | number | 2 | Минимальный уровень заголовков в списке |
-| `depth` | number | 3 | Максимальный уровень заголовков |
-| `numbered` | boolean | false | Нумерация (1, 1.1, …) |
-| `include` | enum(headings\|blocks\|both) | headings | `headings` — автозаголовки (hero, text-section, section, Markdown); `blocks` — блоки с `toc_label` и `anchor` с `label`; `both` — всё вместе |
+| `title` | string | "Contents" (localised by `spec.lang`) | Title of the table of contents; an empty string means no title |
+| `variant` | enum(inline\|sticky\|sidebar) | inline | `inline`: a plain list; `sticky`: a sticky bar at the top with the top-level entries; `sidebar`: a side column next to `main` on wide screens, inline on narrow ones |
+| `min_level` | number | 2 | Lowest heading level listed |
+| `depth` | number | 3 | Highest heading level listed |
+| `numbered` | boolean | false | Numbering (1, 1.1, …) |
+| `include` | enum(headings\|blocks\|both) | headings | `headings`: automatic headings (hero, text-section, section, Markdown); `blocks`: blocks with `toc_label` and `anchor`s with a `label`; `both`: all of them |
 
-У `sticky` и `sidebar` подключается небольшой скрипт: подсветка текущего раздела при прокрутке и плавный переход. Вариант `sidebar` рекомендуется вместе со spec-уровневым `width: wide`.
+`sticky` and `sidebar` add a small script that highlights the current section while scrolling and scrolls smoothly. `sidebar` works best with the spec-level `width: wide`.
 
 ```yaml
 - type: toc
@@ -879,34 +879,34 @@ Flex-контейнер: ряд или колонка вложенных бло�
   include: both
 ```
 
-Spec-уровневые опции, влияющие на навигацию (в корне spec, рядом с `title` и `theme`):
+Spec-level options that affect navigation (at the spec root, next to `title` and `theme`):
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `heading_links` | boolean | true | Ссылка «#» при наведении на любой заголовок с `id` |
-| `back_to_top` | boolean | false | Плавающая кнопка «наверх» |
-| `width` | enum(narrow\|normal\|wide) или px | normal | Ширина колонки страницы: 720 / 920 / 1200 px либо число в px |
-| `specVersion` | integer | 1 | Версия формата spec. Любое значение, кроме 1, — ошибка валидации. Сервер (`kind: spec`) компилирует spec при просмотре |
+| `heading_links` | boolean | true | A "#" link on hover over any heading with an `id` |
+| `back_to_top` | boolean | false | A floating "back to top" button |
+| `width` | enum(narrow\|normal\|wide) or px | normal | Page column width: 720 / 920 / 1200 px, or a number of px |
+| `specVersion` | integer | 1 | Spec format version. Any value other than 1 is a validation error. The server (`kind: spec`) compiles the spec at view time |
 
 ---
 
 ## `gallery`
 
-Галерея изображений. Локальные файлы инлайнятся в base64. По клику открывается lightbox с листанием по всей галерее.
+An image gallery. Local files are inlined as base64. A click opens the lightbox, which pages through the whole gallery.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `items` * | GalleryItem[] | — | Изображения (можно просто список URL-строк; алиасы: `images`, `photos`) |
-| `layout` | enum(grid\|masonry\|strip) | grid | `masonry` — колонки с естественной высотой; `strip` — горизонтальная лента со scroll-snap |
-| `cols` | number | 3 | Число колонок |
-| `aspect` | string | 4:3 | Пропорции ячеек (для `masonry` по умолчанию не задаются) |
-| `fit` | enum(cover\|contain) | cover | Вписывание в ячейку |
-| `gap` | string/number | — | Промежуток |
-| `captions` | enum(below\|overlay\|hover\|none) | below | Где показывать подписи |
-| `zoomable` | boolean | true | Lightbox; все элементы образуют одну группу |
-| `max_visible` | number | — | Показать N элементов, остальные свернуть в плитку «+N», открывающую lightbox |
+| `items` * | GalleryItem[] | — | Images (a plain list of URL strings works; aliases: `images`, `photos`) |
+| `layout` | enum(grid\|masonry\|strip) | grid | `masonry`: columns at natural height; `strip`: a horizontal strip with scroll-snap |
+| `cols` | number | 3 | Number of columns |
+| `aspect` | string | 4:3 | Cell proportions (not set by default for `masonry`) |
+| `fit` | enum(cover\|contain) | cover | How images fit the cell |
+| `gap` | string/number | — | Gap |
+| `captions` | enum(below\|overlay\|hover\|none) | below | Where captions show |
+| `zoomable` | boolean | true | Lightbox; all items form one group |
+| `max_visible` | number | — | Show N items and fold the rest into a "+N" tile that opens the lightbox |
 
-**GalleryItem fields:** `src` * (или `url`, `path`, `image`), `alt`, `title`, `caption`, `link` (ссылка вместо lightbox; работает при `zoomable: false`).
+**GalleryItem fields:** `src` * (or `url`, `path`, `image`), `alt`, `title`, `caption`, `link` (a link instead of the lightbox; works with `zoomable: false`).
 
 ```yaml
 - type: gallery
@@ -915,33 +915,33 @@ Spec-уровневые опции, влияющие на навигацию (в
   captions: hover
   max_visible: 6
   items:
-    - { src: "./shots/a.jpg", title: "Лобби", caption: "Вид с входа" }
+    - { src: "./shots/a.jpg", title: "Lobby", caption: "View from the entrance" }
     - { src: "./shots/b.jpg" }
-    - { src: "https://example.com/af/xyz", alt: "Фасад" }
+    - { src: "https://example.com/af/xyz", alt: "Facade" }
 ```
 
 ---
 
 ## `slideshow`
 
-Слайдшоу / карусель. Слайд — это либо изображение, либо произвольные `blocks`. Управление: стрелки, точки / миниатюры, клавиатура (← / →), свайп. При `prefers-reduced-motion: reduce` автопрокрутка отключается, анимации сокращаются. Алиасы типа: `carousel`, `slider`, `slides`.
+A slideshow / carousel. A slide is either an image or any `blocks`. Controls: arrows, dots / thumbnails, the keyboard (← / →), swipe. With `prefers-reduced-motion: reduce`, autoplay is off and animations are shortened. Type aliases: `carousel`, `slider`, `slides`.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `items` * | SlideItem[] | — | Слайды (алиасы: `slides`, `images`; допустим список URL-строк) |
-| `effect` | enum(slide\|fade) | slide | Смена слайдов |
-| `nav` | enum(dots\|thumbs\|counter\|none) | dots | Навигация |
-| `arrows` | boolean | true | Стрелки |
-| `autoplay` | number \| true | — | Интервал в мс (`true` = 5000); добавляет кнопку паузы; останавливается при наведении и фокусе |
-| `loop` | boolean | true | Зацикливание |
-| `per_view` | number (1–4) | 1 | Сколько слайдов видно одновременно (для `fade` всегда 1) |
-| `aspect` | string | 16:9 для картинок | Пропорции слайда |
-| `fit` | enum(cover\|contain) | cover | Вписывание картинки |
-| `captions` | enum(overlay\|below) | overlay | Положение подписей |
-| `zoomable` | boolean | false | Открывать картинки в lightbox |
-| `label` | string | «Slideshow» | aria-label карусели |
+| `items` * | SlideItem[] | — | The slides (aliases: `slides`, `images`; a list of URL strings works) |
+| `effect` | enum(slide\|fade) | slide | How slides change |
+| `nav` | enum(dots\|thumbs\|counter\|none) | dots | Navigation |
+| `arrows` | boolean | true | Arrows |
+| `autoplay` | number \| true | — | Interval in ms (`true` = 5000); adds a pause button; stops on hover and focus |
+| `loop` | boolean | true | Loop |
+| `per_view` | number (1–4) | 1 | How many slides show at once (always 1 for `fade`) |
+| `aspect` | string | 16:9 for images | Slide proportions |
+| `fit` | enum(cover\|contain) | cover | How images fit |
+| `captions` | enum(overlay\|below) | overlay | Where captions go |
+| `zoomable` | boolean | false | Open images in the lightbox |
+| `label` | string | "Slideshow" | The carousel's aria-label |
 
-**SlideItem fields:** `src`, `alt`, `title`, `caption` (inline Markdown) — слайд-картинка; либо `blocks` (Block[]) — слайд с любым содержимым.
+**SlideItem fields:** `src`, `alt`, `title`, `caption` (inline Markdown) for an image slide; or `blocks` (Block[]) for a slide with any content.
 
 ```yaml
 - type: slideshow
@@ -951,51 +951,51 @@ Spec-уровневые опции, влияющие на навигацию (в
   aspect: "16:9"
   zoomable: true
   items:
-    - { src: "./slides/1.jpg", caption: "Было" }
-    - { src: "./slides/2.jpg", caption: "Стало" }
-    - title: "Итог"
+    - { src: "./slides/1.jpg", caption: "Before" }
+    - { src: "./slides/2.jpg", caption: "After" }
+    - title: "Result"
       blocks:
-        - { type: kpi-row, items: [{ label: "Рост", value: "+18%" }] }
+        - { type: kpi-row, items: [{ label: "Growth", value: "+18%" }] }
 ```
 
 ---
 
 ## `image-compare`
 
-Сравнение «до / после» со шторкой. Шторка двигается мышью, касанием и клавиатурой (слайдер с `aria`-разметкой). Алиасы типа: `before-after`, `image-comparison`.
+A before / after comparison with a slider. The slider moves with the mouse, touch and keyboard (a slider with `aria` markup). Type aliases: `before-after`, `image-comparison`.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `before` * | string | — | Изображение «до» (URL или локальный файл) |
-| `after` * | string | — | Изображение «после» |
-| `before_label` | string | «Before» / «До» | Подпись слева (пустая строка — скрыть) |
-| `after_label` | string | «After» / «После» | Подпись справа |
-| `start` | number | 50 | Начальное положение шторки, % |
-| `aspect` | string | 16:9 | Пропорции |
-| `caption` | string (Markdown) | — | Подпись под блоком |
+| `before` * | string | — | The "before" image (URL or local file) |
+| `after` * | string | — | The "after" image |
+| `before_label` | string | "Before" (localised) | Left label (an empty string hides it) |
+| `after_label` | string | "After" (localised) | Right label |
+| `start` | number | 50 | Starting slider position, % |
+| `aspect` | string | 16:9 | Proportions |
+| `caption` | string (Markdown) | — | Caption under the block |
 
 ```yaml
 - type: image-compare
   before: "./old.png"
   after: "./new.png"
   start: 40
-  caption: "Редизайн формы входа"
+  caption: "Login form redesign"
 ```
 
 ---
 
 ## `accordion`
 
-Раскрывающиеся секции на нативных `<details>` / `<summary>`: работают без JS и при печати раскрыты целиком. JS-модуль только дорисовывает графики и диаграммы внутри при открытии. Алиасы типа: `faq`, `collapse`, `collapsible`, `details`.
+Collapsible sections built on native `<details>` / `<summary>`: they work without JS and print fully open. The JS module only draws charts and diagrams inside a section when it opens. Type aliases: `faq`, `collapse`, `collapsible`, `details`.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `items` * | AccItem[] | — | Секции |
-| `multiple` | boolean | true | `false` (или `single: true`) — открыта максимум одна секция |
-| `default_open` | enum(first\|all\|none) | none | Какие секции открыты изначально |
-| `variant` | enum(bordered\|separated\|minimal) | bordered | Оформление |
+| `items` * | AccItem[] | — | The sections |
+| `multiple` | boolean | true | `false` (or `single: true`): at most one section open |
+| `default_open` | enum(first\|all\|none) | none | Which sections start open |
+| `variant` | enum(bordered\|separated\|minimal) | bordered | Style |
 
-**AccItem fields:** `title` * (алиасы: `question`, `label`), `body` (Markdown; алиас `answer`), `blocks` (Block[]), `open` (boolean, перекрывает `default_open`), `icon`, `badge`. `body` и `blocks` можно использовать вместе.
+**AccItem fields:** `title` * (aliases: `question`, `label`), `body` (Markdown; alias `answer`), `blocks` (Block[]), `open` (boolean, overrides `default_open`), `icon`, `badge`. `body` and `blocks` can be used together.
 
 ```yaml
 - type: accordion
@@ -1003,9 +1003,9 @@ Spec-уровневые опции, влияющие на навигацию (в
   default_open: first
   variant: separated
   items:
-    - title: "Как получить доступ?"
-      body: "Напишите в **#access**."
-    - title: "Схема потоков"
+    - title: "How do I get access?"
+      body: "Ask in **#access**."
+    - title: "Flow diagram"
       icon: "🧭"
       blocks:
         - type: mermaid-diagram
@@ -1016,25 +1016,25 @@ Spec-уровневые опции, влияющие на навигацию (в
 
 ## `steps`
 
-Пошаговая инструкция с акцентом на номера (в отличие от `timeline`, без дат). Алиасы типа: `howto`, `instructions`.
+Step-by-step instructions with emphasis on the numbers (unlike `timeline`, no dates). Type aliases: `howto`, `instructions`.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `items` * | StepItem[] | — | Шаги |
-| `variant` | enum(vertical\|horizontal) | vertical | Раскладка |
-| `numbered` | boolean | true | Номера в маркерах (`false` — точки) |
+| `items` * | StepItem[] | — | The steps |
+| `variant` | enum(vertical\|horizontal) | vertical | Layout |
+| `numbered` | boolean | true | Numbers in the markers (`false`: dots) |
 
-**StepItem fields:** `title` *, `body` (Markdown), `blocks` (Block[]), `status` (`done` | `active` | `pending`; у `done` в маркере галочка).
+**StepItem fields:** `title` *, `body` (Markdown), `blocks` (Block[]), `status` (`done` | `active` | `pending`; `done` shows a check mark in the marker).
 
 ```yaml
 - type: steps
   items:
-    - title: "Установите CLI"
+    - title: "Install the CLI"
       body: "`npm i -g oa`"
       status: done
-    - title: "Войдите"
-      body: "Выполните `oa login`."
-    - title: "Опубликуйте"
+    - title: "Sign in"
+      body: "Run `oa login`."
+    - title: "Publish"
       blocks:
         - { type: code-block, lang: bash, code: "oa push report.html" }
 ```
@@ -1043,149 +1043,149 @@ Spec-уровневые опции, влияющие на навигацию (в
 
 ## `quote`
 
-Цитата или отзыв. Несколько отзывов — `grid` с `quote` внутри. Алиасы типа: `testimonial`, `pullquote`, `blockquote`.
+A quote or testimonial. For several, put `quote` blocks in a `grid`. Type aliases: `testimonial`, `pullquote`, `blockquote`.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `text` * | string (Markdown) | — | Текст цитаты (алиасы: `quote`, `body`) |
-| `author` | string | — | Автор |
-| `role` | string | — | Должность / компания |
-| `avatar` | string | — | Картинка автора (URL или локальный файл) |
-| `source` | string | — | Название источника |
-| `href` | string | — | Ссылка на источник |
-| `variant` | enum(plain\|card\|large) | plain | Оформление |
+| `text` * | string (Markdown) | — | The quote (aliases: `quote`, `body`) |
+| `author` | string | — | Author |
+| `role` | string | — | Role / company |
+| `avatar` | string | — | Author picture (URL or local file) |
+| `source` | string | — | Source name |
+| `href` | string | — | Link to the source |
+| `variant` | enum(plain\|card\|large) | plain | Style |
 
 ```yaml
 - type: quote
   variant: card
-  text: "Отчёт, который раньше собирали два дня, теперь готов за час."
-  author: "Анна Т."
-  role: "Руководитель аналитики"
+  text: "A report that used to take two days to put together is now ready in an hour."
+  author: "Anna T."
+  role: "Head of analytics"
 ```
 
 ---
 
 ## `compare`
 
-Сравнение двух сторон A и B. Алиасы типа: `comparison`, `vs`.
+A comparison of two sides, A and B. Type aliases: `comparison`, `vs`.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `left` * | Side | — | Левая сторона (алиасы: `a`, `before`, `pros`) |
-| `right` * | Side | — | Правая сторона (алиасы: `b`, `after`, `cons`) |
-| `variant` | enum(vs\|pros-cons\|before-after) | vs | Тона по умолчанию: `vs` — нейтральные обе; `pros-cons` — `pos` / `neg`; `before-after` — `neutral` / `pos` |
+| `left` * | Side | — | Left side (aliases: `a`, `before`, `pros`) |
+| `right` * | Side | — | Right side (aliases: `b`, `after`, `cons`) |
+| `variant` | enum(vs\|pros-cons\|before-after) | vs | Default tones: `vs`, both neutral; `pros-cons`, `pos` / `neg`; `before-after`, `neutral` / `pos` |
 
-**Side fields:** `title`, `badge`, `tone` (`pos` | `neg` | `neutral`, перекрывает тон варианта), `items` (string[], inline-Markdown; маркеры ✓ / ✗ / •) или `body` (Markdown).
+**Side fields:** `title`, `badge`, `tone` (`pos` | `neg` | `neutral`, overrides the variant's tone), `items` (string[], inline Markdown; markers ✓ / ✗ / •) or `body` (Markdown).
 
 ```yaml
 - type: compare
   variant: pros-cons
   left:
-    title: "Плюсы"
-    items: ["Быстрая сборка", "Один файл на выходе"]
+    title: "Pros"
+    items: ["Fast build", "One output file"]
   right:
-    title: "Минусы"
-    items: ["Нет iframe"]
+    title: "Cons"
+    items: ["No iframes"]
 ```
 
 ---
 
 ## `feature-matrix`
 
-Матрица возможностей: функции в строках, планы или продукты в столбцах. Алиасы типа: `matrix`, `features`.
+A feature matrix: features in rows, plans or products in columns. Type aliases: `matrix`, `features`.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `columns` * | (string \| Col)[] | — | Столбцы. Col: `name`, `sub`, `badge` |
-| `rows` * | Row[] | — | Строки |
-| `highlight_col` | number \| string | — | Выделенный столбец (индекс с 0 или имя) |
-| `note` | string | — | Примечание под таблицей (общее поле строки `note` — на уровне Row) |
-| `caption` | string | — | Заголовок таблицы |
+| `columns` * | (string \| Col)[] | — | Columns. Col: `name`, `sub`, `badge` |
+| `rows` * | Row[] | — | Rows |
+| `highlight_col` | number \| string | — | Highlighted column (0-based index or name) |
+| `note` | string | — | A note under the table (a row's own `note` is set on the Row) |
+| `caption` | string | — | Table title |
 
-**Row fields:** `feature` * (имя функции), `values` (массив по числу столбцов), `note`; либо `{ group: "Название" }` — строка-подзаголовок группы. Значения: `true` / `false` (или `yes` / `no`) выводятся как ✓ и ✗; пустое, `-` или `—` — прочерк; остальное — inline-Markdown. Строка может быть и массивом `[feature, v1, v2, …]`.
+**Row fields:** `feature` * (the feature's name), `values` (one per column), `note`; or `{ group: "Name" }` for a group subheading row. Values: `true` / `false` (or `yes` / `no`) show as ✓ and ✗; empty, `-` or `—` show a dash; anything else is inline Markdown. A row can also be an array `[feature, v1, v2, …]`.
 
 ```yaml
 - type: feature-matrix
-  columns: [Free, { name: Pro, badge: "Хит" }, Team]
+  columns: [Free, { name: Pro, badge: "Popular" }, Team]
   highlight_col: Pro
   rows:
-    - { group: "Публикация" }
-    - { feature: "Публичные ссылки", values: [true, true, true] }
-    - { feature: "Пароль на ссылке", values: [false, true, true] }
-    - { feature: "Хранение", values: ["7 дней", "90 дней", "без лимита"] }
+    - { group: "Publishing" }
+    - { feature: "Public links", values: [true, true, true] }
+    - { feature: "Password on a link", values: [false, true, true] }
+    - { feature: "Retention", values: ["7 days", "90 days", "unlimited"] }
 ```
 
 ---
 
 ## `buttons`
 
-Ряд кнопок. Алиасы типа: `button`, `cta-row`, `button-row`. Ссылки: `https://…` (в новой вкладке), `#anchor`, `mailto:`, `tel:`; `javascript:` и `data:` отбрасываются, кнопка без допустимого `href` рисуется как статичная.
+A row of buttons. Type aliases: `button`, `cta-row`, `button-row`. Links: `https://…` (new tab), `#anchor`, `mailto:`, `tel:`; `javascript:` and `data:` are dropped, and a button with no allowed `href` is drawn as static.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `items` * | Button[] | — | Кнопки (допустим список строк-подписей) |
-| `align` | enum(left\|center\|right) | left | Выравнивание ряда |
-| `size` | string | — | Размер (например `sm`, `lg`; класс `oa-buttons--<size>`) |
+| `items` * | Button[] | — | The buttons (a list of label strings works) |
+| `align` | enum(left\|center\|right) | left | Row alignment |
+| `size` | string | — | Size (for example `sm`, `lg`; class `oa-buttons--<size>`) |
 
-**Button fields:** `label` *, `href`, `variant` (`primary` | `secondary` | `ghost` | `link`; по умолчанию первая — `primary`, остальные — `secondary`), `icon`, `new_tab` (boolean; по умолчанию внешние ссылки открываются в новой вкладке).
+**Button fields:** `label` *, `href`, `variant` (`primary` | `secondary` | `ghost` | `link`; by default the first is `primary` and the rest `secondary`), `icon`, `new_tab` (boolean; external links open in a new tab by default).
 
 ```yaml
 - type: buttons
   align: center
   items:
-    - { label: "Открыть панель", href: "https://example.com/dash", icon: "↗" }
-    - { label: "К разделу", href: "#details", variant: ghost }
+    - { label: "Open the dashboard", href: "https://example.com/dash", icon: "↗" }
+    - { label: "Go to the section", href: "#details", variant: ghost }
 ```
 
 ---
 
 ## `cta`
 
-Баннер с призывом к действию. Алиас типа: `banner`.
+A call-to-action banner. Type alias: `banner`.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `title` * | string | — | Заголовок |
-| `body` | string (Markdown) | — | Текст |
-| `buttons` | Button[] | — | Кнопки (формат как у `buttons`) |
-| `background` | enum(accent\|surface\|accent-soft\|gradient) или картинка | accent | Фон |
-| `align` | enum(left\|center\|right) | left | Выравнивание |
+| `title` * | string | — | Title |
+| `body` | string (Markdown) | — | Text |
+| `buttons` | Button[] | — | Buttons (same format as `buttons`) |
+| `background` | enum(accent\|surface\|accent-soft\|gradient) or an image | accent | Background |
+| `align` | enum(left\|center\|right) | left | Alignment |
 
 ```yaml
 - type: cta
-  title: "Готовы начать?"
-  body: "Опубликуйте первый артефакт за минуту."
+  title: "Ready to start?"
+  body: "Publish your first artifact in a minute."
   align: center
   buttons:
-    - { label: "Начать", href: "https://example.com/start" }
+    - { label: "Start", href: "https://example.com/start" }
 ```
 
 ---
 
 ## `embed`
 
-Видео или карточка-ссылка на внешний материал. Алиас типа: `video`. **iframe невозможен**: CSP просмотрщика (`default-src 'none'`, без `frame-src`) блокирует любые встроенные страницы (YouTube, Vimeo, Loom, Figma). Подробнее — в разделе «Ограничения CSP для медиа».
+A video, or a link card for external material. Type alias: `video`. **iframes are not possible**: the viewer's CSP (`default-src 'none'`, no `frame-src`) blocks every embedded page (YouTube, Vimeo, Loom, Figma). See "CSP limits for media".
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `src` * | string | — | Для `video` — URL файла (`/af/…` этого инстанса); для `link` — адрес страницы |
-| `kind` | enum(video\|link) | авто | Если не задан: `video` для `.mp4 / .webm / .mov / .m4v / .ogv`, иначе `link` |
-| `title` | string | провайдер | Заголовок карточки (`link`) |
-| `caption` | string (Markdown) | — | Подпись |
-| `poster` | string | — | Постер видео (URL или локальный файл) |
-| `thumbnail` | string | — | Превью карточки `link`; у YouTube подставляется автоматически (`i.ytimg.com`) |
-| `provider` | string | авто | Название сервиса (YouTube, или домен) |
-| `aspect` | string | 16:9 | Пропорции |
-| `autoplay`, `loop`, `muted` | boolean | false | Флаги `<video>` (`autoplay` включает `muted`) |
+| `src` * | string | — | For `video`, the file URL (`/af/…` on this instance); for `link`, the page address |
+| `kind` | enum(video\|link) | automatic | If unset: `video` for `.mp4 / .webm / .mov / .m4v / .ogv`, otherwise `link` |
+| `title` | string | the provider | Card title (`link`) |
+| `caption` | string (Markdown) | — | Caption |
+| `poster` | string | — | Video poster (URL or local file) |
+| `thumbnail` | string | — | Preview for a `link` card; filled in automatically for YouTube (`i.ytimg.com`) |
+| `provider` | string | automatic | Service name (YouTube, or the domain) |
+| `aspect` | string | 16:9 | Proportions |
+| `autoplay`, `loop`, `muted` | boolean | false | `<video>` flags (`autoplay` turns on `muted`) |
 
-`kind: video` работает только с файлами с домена этого инстанса (`/af/…`): локальные файлы не инлайнятся, а чужой домен блокируется `media-src`, о чём сборщик выдаёт предупреждение. `kind: link` рисует карточку с превью и кнопкой Play; ссылка открывается в новой вкладке.
+`kind: video` works only with files on this instance's domain (`/af/…`): local files are not inlined, and another domain is blocked by `media-src`, which the builder warns about. `kind: link` draws a card with a preview and a Play button; the link opens in a new tab.
 
 ```yaml
 - type: embed
   kind: link
   src: "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-  title: "Демо продукта"
-  caption: "Открывается на YouTube"
+  title: "Product demo"
+  caption: "Opens on YouTube"
 
 - type: embed
   kind: video
@@ -1197,59 +1197,59 @@ Spec-уровневые опции, влияющие на навигацию (в
 
 ## `definition-list`
 
-Глоссарий и пары «ключ — значение». Алиасы типа: `glossary`, `key-value`, `facts`, `dl`. Вместо списка `items` принимается обычный mapping `Термин: определение`.
+A glossary and key-value pairs. Type aliases: `glossary`, `key-value`, `facts`, `dl`. Instead of an `items` list, a plain mapping `Term: definition` works.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `items` * | DefItem[] \| mapping | — | Термины |
-| `layout` | enum(stacked\|inline\|grid) | stacked | Термин над определением / в одну строку / в две колонки |
+| `items` * | DefItem[] \| mapping | — | The terms |
+| `layout` | enum(stacked\|inline\|grid) | stacked | Term above the definition / on one line / in two columns |
 
-**DefItem fields:** `term` * (алиасы: `key`, `name`, `label`), `definition` (inline-Markdown; алиасы: `value`, `description`, `body`).
+**DefItem fields:** `term` * (aliases: `key`, `name`, `label`), `definition` (inline Markdown; aliases: `value`, `description`, `body`).
 
 ```yaml
 - type: definition-list
   layout: inline
   items:
     ARR: "Annual recurring revenue"
-    Churn: "Доля ушедших клиентов за период"
+    Churn: "Share of customers lost in the period"
 ```
 
 ---
 
 ## `checklist`
 
-Список задач со статусами и итоговым прогрессом. Алиасы типа: `todo`, `tasks`.
+A task list with states and overall progress. Type aliases: `todo`, `tasks`.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `items` * | CheckItem[] | — | Пункты (допустимы строки: `"[x] сделано"`, `"[ ] нужно"`) |
-| `summary` | boolean | false | Счётчик «7 / 10» и прогресс-бар (пункты `skip` не считаются) |
-| `title` | string | — | Заголовок списка |
+| `items` * | CheckItem[] | — | The items (strings work: `"[x] done"`, `"[ ] to do"`) |
+| `summary` | boolean | false | A "7 / 10" counter and a progress bar (`skip` items are not counted) |
+| `title` | string | — | List title |
 
-**CheckItem fields:** `label` *, `status` (`done` | `todo` | `blocked` | `skip`) или `checked` (boolean; `true` = `done`), `note`.
+**CheckItem fields:** `label` *, `status` (`done` | `todo` | `blocked` | `skip`) or `checked` (boolean; `true` = `done`), `note`.
 
 ```yaml
 - type: checklist
-  title: "Перед релизом"
+  title: "Before release"
   summary: true
   items:
-    - { label: "Тесты зелёные", status: done }
-    - { label: "Обновить CHANGELOG", status: todo, note: "до пятницы" }
-    - { label: "Миграция БД", status: blocked }
+    - { label: "Tests green", status: done }
+    - { label: "Update the CHANGELOG", status: todo, note: "by Friday" }
+    - { label: "DB migration", status: blocked }
 ```
 
 ---
 
 ## `raw`
 
-**Универсальный escape-hatch блок.** Используй когда ни один другой блок не подходит.
+**The general escape hatch.** Use it when no other block fits.
 
-| Поле | Тип | Дефолт | Описание |
+| Field | Type | Default | Description |
 |------|-----|--------|----------|
-| `html` | string | — | Произвольный HTML (multiline `\|`) |
-| `css` | string | — | Дополнительный CSS (вставляется в `<style>` в head) |
-| `scripts` | string | — | JS-код (вставляется в `<script>` в конец body) |
-| `cdn_scripts` | string[] | — | Список CDN URL скриптов (UMD, cdnjs/jsdelivr) |
+| `html` | string | — | Any HTML (multiline `\|`) |
+| `css` | string | — | Extra CSS (goes into a `<style>` in head) |
+| `scripts` | string | — | JS code (goes into a `<script>` at the end of body) |
+| `cdn_scripts` | string[] | — | CDN script URLs (UMD, cdnjs/jsdelivr) |
 
 ```yaml
 - type: raw
@@ -1258,7 +1258,7 @@ Spec-уровневые опции, влияющие на навигацию (в
   html: |
     <div class="my-custom">
       <h3>Custom layout</h3>
-      <p>Здесь можно написать любой HTML, используя CSS-токены темы.</p>
+      <p>Any HTML can go here, using the theme's CSS tokens.</p>
     </div>
   scripts: |
     document.querySelector('.my-custom').addEventListener('click', () => {
@@ -1266,18 +1266,18 @@ Spec-уровневые опции, влияющие на навигацию (в
     });
 ```
 
-> **Важно:** CSS-переменные темы (`--bg`, `--surface`, `--accent`, etc.) доступны в raw-блоках — используй их вместо хардкода цветов.
+> **Important:** the theme's CSS variables (`--bg`, `--surface`, `--accent`, etc.) are available in raw blocks; use them instead of hard-coded colours.
 
 ---
 
-## Ограничения CSP для медиа
+## CSP limits for media
 
-Готовый артефакт открывается в sandbox-iframe под CSP инстанса (`packages/shared/src/csp.ts`) с `default-src 'none'`. Для блоков это означает:
+The finished artifact opens in a sandboxed iframe under the instance's CSP (`packages/shared/src/csp.ts`) with `default-src 'none'`. For blocks this means:
 
-| Ресурс | Что разрешено | Следствие |
+| Resource | What is allowed | Consequence |
 |--------|---------------|-----------|
-| Изображения (`img-src`) | `https:`, `data:` | Любые `https://` URL работают; локальные файлы сборщик инлайнит в base64 (`image`, `gallery`, `slideshow`, `cards`, `quote`, `image-compare`, фоны) |
-| Видео (`media-src`) | только файлы этого инстанса (`/af/…`) | `embed kind: video` работает только с загруженными на инстанс файлами; локальные видео не инлайнятся, чужие домены блокируются |
-| Фреймы (`frame-src`) | не задан | **iframe невозможен**: YouTube / Vimeo / Loom / Figma не встраиваются. Используйте `embed kind: link` — карточку-превью со ссылкой (превью YouTube берётся с `i.ytimg.com`, разрешённого через `img-src`) |
-| Скрипты | inline | Runtime-модули блоков инлайнятся в страницу; внешние только CDN-библиотеки (Chart.js, Mermaid, highlight.js) |
-| Ссылки | sandbox с `allow-popups` | Внешние `http(s)` ссылки автоматически получают `target="_blank" rel="noopener noreferrer"`; `javascript:` и `data:` в `href` отбрасываются; `#anchor` работают внутри страницы |
+| Images (`img-src`) | `https:`, `data:` | Any `https://` URL works; the builder inlines local files as base64 (`image`, `gallery`, `slideshow`, `cards`, `quote`, `image-compare`, backgrounds) |
+| Video (`media-src`) | only this instance's files (`/af/…`) | `embed kind: video` works only with files uploaded to the instance; local videos are not inlined and other domains are blocked |
+| Frames (`frame-src`) | not set | **iframes are not possible**: YouTube / Vimeo / Loom / Figma cannot be embedded. Use `embed kind: link`, a preview card with a link (the YouTube preview comes from `i.ytimg.com`, allowed by `img-src`) |
+| Scripts | inline | Block runtime modules are inlined into the page; the only external scripts are the chart, diagram and highlighting libraries (Chart.js, Mermaid, highlight.js), served by the instance itself for server-rendered pages and from a CDN for local builds |
+| Links | sandbox with `allow-popups` | External `http(s)` links get `target="_blank" rel="noopener noreferrer"` automatically; `javascript:` and `data:` in `href` are dropped; `#anchor` links work inside the page |
