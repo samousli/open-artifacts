@@ -53,6 +53,8 @@ export interface ViewerShellCspOptions {
   /** True for a viewer who can manage the artifact — their panel's inline script `fetch`es
    *  `POST /s/:token/unlock` (password page) or `PATCH /api/v1/shares/:id` (visibility control). */
   allowConnectSelf?: boolean;
+  /** ARTIFACT_ORIGIN, when the shell's iframe loads `/embed` from there instead of this origin. */
+  frameOrigin?: string;
 }
 
 /**
@@ -71,8 +73,9 @@ export function buildViewerShellCsp(opts: ViewerShellCspOptions): string {
     // The shell's only image is its own brand mark, served from this same origin — never a
     // third party.
     "img-src 'self'",
-    // The shell's only child resource is its own /embed/:token iframe — never a third party.
-    "frame-src 'self'",
+    // The shell's only child resource is its own /embed/:token iframe — never a third party; on
+    // ARTIFACT_ORIGIN when the instance serves artifact content from a separate origin.
+    `frame-src 'self'${opts.frameOrigin ? ` ${opts.frameOrigin}` : ""}`,
     // The product typeface, self-hosted at /fonts (see packages/shared/src/design).
     "font-src 'self'",
     `connect-src ${opts.allowConnectSelf ? "'self'" : "'none'"}`,

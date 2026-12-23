@@ -20,7 +20,7 @@ import { artifactRoutes } from "./routes/artifacts.js";
 import { shareRoutes } from "./routes/shares.js";
 import { adminRoutes } from "./routes/admin.js";
 import { publicRoutes } from "./routes/public.js";
-import { vendorRoutes } from "./routes/vendor.js";
+import { separateArtifactOrigin, vendorRoutes } from "./routes/vendor.js";
 import { mcpRoutes } from "./routes/mcp.js";
 import { userRoutes } from "./routes/users.js";
 import { meRoutes } from "./routes/me.js";
@@ -38,6 +38,22 @@ export function createApp(db: Database, env: Env, storage: Storage) {
   });
 
   if (env.NODE_ENV !== "test") app.use("*", logger());
+
+  // With a separate ARTIFACT_ORIGIN, each host serves only its own half: the artifact host gets
+  // the content routes and nothing that reads the app's cookies, and the app host stops serving
+  // artifact content, so it never runs under the app's origin. Matched on the Host header, which
+  // the proxy passes through; the scheme is the proxy's business.
+  const artifactOrigin = separateArtifactOrigin(env);
+  if (artifactOrigin) {
+    const artifactHost = new URL(artifactOrigin).host;
+    const CONTENT = /^\/(embed|af|vendor)\/|^\/health$/;
+    app.use("*", async (c, next) => {
+      const path = c.req.path;
+      const onArtifactHost = new URL(c.req.url).host === artifactHost;
+      if (onArtifactHost ? !CONTENT.test(path) : path.startsWith("/embed/")) return c.text("Not found", 404);
+      return next();
+    });
+  }
 
   app.route("/", healthRoutes);
   app.route("/", publicRoutes);

@@ -9,11 +9,12 @@ import {
   isArtifactWidth,
 } from "@open-artifacts/shared";
 import type { AppBindings } from "../types.js";
-import { ownOrigins } from "./vendor.js";
+import { ownOrigins, separateArtifactOrigin } from "./vendor.js";
 import { getShareByToken, incrementShareViewCount, checkShareAccess, listPublicArtifacts } from "../services/shares.js";
 import { verifySecret } from "../services/crypto.js";
 import { getArtifactWithLiveness } from "../services/artifacts.js";
 import { renderArtifactHtml } from "../services/render.js";
+import { issueEmbedTicket, verifyEmbedTicket } from "../services/embed-ticket.js";
 import { loadDatasets } from "../services/datasets.js";
 import { resolveArtifactAppearance } from "../services/artifact-appearance.js";
 import { isRestylable, type RenderAppearance } from "../services/render.js";
@@ -124,7 +125,9 @@ publicRoutes.get("/s/:token", async (c) => {
   // fetch (the visibility control's `PATCH /api/v1/shares/:id`). Anonymous and member renders keep
   // 'none'; this response is `private, no-store` with `Vary: Cookie`, so there's no cache-confusion
   // risk in varying it per viewer.
-  c.header("Content-Security-Policy", buildViewerShellCsp({ nonce, allowConnectSelf: ctx.canManage }));
+  const env = c.get("env");
+  const artifactOrigin = separateArtifactOrigin(env);
+  c.header("Content-Security-Policy", buildViewerShellCsp({ nonce, allowConnectSelf: ctx.canManage, frameOrigin: artifactOrigin ?? undefined }));
   if (!resolved) return c.html(renderErrorPage(str.noContent, nonce), 404);
 
   // Only the manager branch renders the visibility control, so only it needs the team's share
@@ -133,7 +136,9 @@ publicRoutes.get("/s/:token", async (c) => {
   const policy = ctx.canManage ? await resolveSharePolicyForRequest(db, c.get("env"), artifact.orgId) : undefined;
   // The picker is offered only when the author hasn't locked the look and the content responds to it.
   const restyle = artifact.lockAppearance ? null : isRestylable(artifact.kind, resolved.version.content);
-  const vm = await buildViewerModel(db, { token, share, artifact, resolved, ctx, policy, restyle });
+  // The artifact origin never sees this origin's cookies, so it is handed the outcome instead.
+  const embed = artifactOrigin ? { origin: artifactOrigin, ticket: issueEmbedTicket(env.SESSION_SECRET, { shareId: share.id, canManage: ctx.canManage }) } : undefined;
+  const vm = await buildViewerModel(db, { token, share, artifact, resolved, ctx, policy, restyle, embed });
   return c.html(renderViewerShell(vm, nonce));
 });
 
@@ -186,7 +191,16 @@ publicRoutes.get("/embed/:token", async (c) => {
   if (!result.share) return c.html(embedErrorPage("Not found."), 404);
   if (!result.artifact) return c.html(embedErrorPage("Not found."), 404);
   if (result.liveness !== "live") return c.html(embedErrorPage("This link is no longer available."), 410);
-  const { share, artifact, ctx, access } = result;
+  const { share, artifact } = result;
+  let { ctx, access } = result;
+
+  // On ARTIFACT_ORIGIN no cookie arrives; the shell's ticket says what it decided for this viewer.
+  // It never revives a revoked or expired link: those reasons are checked again below.
+  const grant = separateArtifactOrigin(env) ? verifyEmbedTicket(env.SESSION_SECRET, c.req.query("k"), share.id) : null;
+  if (grant) {
+    if (!access.allowed && access.reason !== "revoked" && access.reason !== "expired") access = { allowed: true };
+    if (grant.canManage) ctx = { ...ctx, canManage: true, audience: "manager" };
+  }
 
   if (!access.allowed) {
     if (access.reason === "revoked" || access.reason === "expired") return c.html(embedErrorPage("This link is no longer available."), 410);

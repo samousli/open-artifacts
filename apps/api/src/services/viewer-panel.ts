@@ -22,13 +22,15 @@ export interface BuildViewerModelInput {
   policy?: EffectiveSharePolicy;
   /** What the viewer may restyle, or `null` for nothing (locked by the author / content doesn't respond). */
   restyle: { theme: boolean; width: boolean } | null;
+  /** Set when artifact content is served from ARTIFACT_ORIGIN: where, and the ticket that admits this viewer there. */
+  embed?: { origin: string; ticket: string };
 }
 
-function urls(token: string, versionNo: number) {
+function urls(token: string, versionNo: number, embed?: { origin: string; ticket: string }) {
   const t = encodeURIComponent(token);
   return {
     canonicalHref: `/s/${t}`,
-    embedSrc: `/embed/${t}?v=${versionNo}`,
+    embedSrc: embed ? `${embed.origin}/embed/${t}?v=${versionNo}&k=${encodeURIComponent(embed.ticket)}` : `/embed/${t}?v=${versionNo}`,
     downloadHref: `/s/${t}/download?v=${versionNo}`,
   };
 }
@@ -40,9 +42,9 @@ function urls(token: string, versionNo: number) {
  * `ViewerShellModel` union's typing) that nothing extra ends up in memory to leak by mistake.
  */
 export async function buildViewerModel(db: Database, input: BuildViewerModelInput): Promise<ViewerShellModel> {
-  const { token, share, artifact, resolved, ctx, policy, restyle } = input;
+  const { token, share, artifact, resolved, ctx, policy, restyle, embed } = input;
   const version = resolved.version;
-  const { canonicalHref, embedSrc, downloadHref } = urls(token, version.versionNo);
+  const { canonicalHref, embedSrc, downloadHref } = urls(token, version.versionNo, embed);
 
   const base = {
     title: artifact.title,

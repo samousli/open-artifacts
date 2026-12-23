@@ -58,7 +58,15 @@ vendorRoutes.get("/vendor/:file", (c) => {
   });
 });
 
+/** ARTIFACT_ORIGIN as an origin, when it names a different origin from the app; otherwise null. */
+export function separateArtifactOrigin(env: Env): string | null {
+  if (!env.ARTIFACT_ORIGIN) return null;
+  const origin = new URL(env.ARTIFACT_ORIGIN).origin;
+  return origin === new URL(env.APP_ORIGIN).origin ? null : origin;
+}
+
 /** Origins that serve `/vendor/*` to an embed: wherever `/embed` or the in-app preview is served. */
 export function ownOrigins(env: Env): string[] {
-  return env.ARTIFACT_ORIGIN && env.ARTIFACT_ORIGIN !== env.APP_ORIGIN ? [env.APP_ORIGIN, env.ARTIFACT_ORIGIN] : [env.APP_ORIGIN];
+  const artifact = separateArtifactOrigin(env);
+  return artifact ? [env.APP_ORIGIN, artifact] : [env.APP_ORIGIN];
 }
