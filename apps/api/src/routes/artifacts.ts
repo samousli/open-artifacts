@@ -274,11 +274,12 @@ async function writeDataset(c: Context<AppBindings>, data: unknown) {
   if (!access.write) return c.json({ error: { code: "forbidden" } }, 403);
   try {
     const ceilings = await resolveArtifactCeilings(db, c.get("env"), artifact.orgId);
-    const result = await setDataset(db, artifact, { name: c.req.param("name")!, data, identity, maxArtifactSizeBytes: ceilings.maxArtifactSizeBytes });
+    const result = await setDataset(db, artifact, { name: c.req.param("name")!, data, identity, maxArtifactSizeBytes: ceilings.maxArtifactSizeBytes, quota: ceilings.quota });
     await recordAudit(db, { orgId: artifact.orgId, identity, action: "artifact.update", targetType: "artifact", targetId: artifact.id, meta: { dataset: result.name } });
     return c.json(result);
   } catch (err) {
     if (err instanceof DatasetError) return c.json({ error: { code: "invalid_dataset", message: err.message } }, 400);
+    if (err instanceof QuotaExceededError) return quotaExceededResponse(c, err);
     if (err instanceof InvalidSpecError) return c.json({ error: { code: "invalid_spec", message: err.message, errors: err.errors } }, 400);
     throw err;
   }

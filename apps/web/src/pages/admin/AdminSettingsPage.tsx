@@ -152,7 +152,7 @@ export function AdminSettingsPage() {
           </Field>
           <Field
             label="Storage quota per artifact, MB"
-            hint="0 = unlimited (default). Limits the combined size of one artifact's source and files."
+            hint="0 = unlimited (default). Limits the combined size of one artifact's source, files and datasets."
             className="max-w-52"
           >
             <NumberField value={bytesToMb(settings.artifactQuotaBytes)} onSave={(mb) => save({ artifactQuotaBytes: Math.round(mb * 1024 * 1024) })} />

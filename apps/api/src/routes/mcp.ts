@@ -433,12 +433,15 @@ function createMcpServer(
       if (data === undefined) return toolError("data is required (null deletes the dataset)");
       try {
         const ceilings = await resolveArtifactCeilings(db, env, artifact.orgId);
-        const result = await setDataset(db, artifact, { name, data, identity, maxArtifactSizeBytes: ceilings.maxArtifactSizeBytes });
+        const result = await setDataset(db, artifact, { name, data, identity, maxArtifactSizeBytes: ceilings.maxArtifactSizeBytes, quota: ceilings.quota });
         await recordAudit(db, { orgId: artifact.orgId, identity, action: "artifact.update", targetType: "artifact", targetId: id, meta: { dataset: name } });
         return ok({ id, ...result });
       } catch (err) {
         if (err instanceof DatasetError) return toolError(JSON.stringify({ code: "invalid_dataset", message: err.message }));
         if (err instanceof InvalidSpecError) return toolError(JSON.stringify({ code: "invalid_spec", message: err.message, errors: err.errors }));
+        if (err instanceof QuotaExceededError) {
+          return toolError(JSON.stringify({ code: "quota_exceeded", message: err.message, scope: err.scope, limitBytes: err.limitBytes, usedBytes: err.usedBytes }));
+        }
         throw err;
       }
     },

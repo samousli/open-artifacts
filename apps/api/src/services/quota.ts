@@ -2,7 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { effectiveQuotaLimit, quotaRemaining, toQuotaLimit } from "@open-artifacts/shared";
 import type { Database, DbOrTx } from "../db/client.js";
 import type { Env } from "../env.js";
-import { artifacts, orgs } from "../db/schema.js";
+import { artifactDatasets, artifacts, orgs } from "../db/schema.js";
 import { liveArtifactWhere } from "./artifact-liveness.js";
 import { defaultInstanceSettings, getInstanceSettings, type InstanceSettings } from "./settings.js";
 import { resolveOrgLifetimeLimit } from "./lifetime.js";
@@ -59,26 +59,32 @@ export async function resolveArtifactCeilings(db: Database, env: Env, orgId: str
   return { maxLifetimeMinutes, maxArtifactSizeBytes: instance.maxArtifactSizeBytes, quota };
 }
 
-/** Total live bytes (source + files) for one org — the number every quota check and every usage display is built from. */
+/** Bytes of all datasets attached to the artifact row in scope. */
+const datasetBytes = sql<number>`coalesce((select sum(${artifactDatasets.sizeBytes}) from ${artifactDatasets} where ${artifactDatasets.artifactId} = ${artifacts.id}), 0)`;
+
+/** Total live bytes (source + files + datasets) for one org — the number every quota check and every usage display is built from. */
 export async function getOrgUsageBytes(db: DbOrTx, orgId: string): Promise<number> {
   const rows = await db
-    .select({ total: sql<number>`coalesce(sum(${artifacts.sizeBytes} + ${artifacts.filesBytes}), 0)` })
+    .select({ total: sql<number>`coalesce(sum(${artifacts.sizeBytes} + ${artifacts.filesBytes} + ${datasetBytes}), 0)` })
     .from(artifacts)
     .where(and(eq(artifacts.orgId, orgId), liveArtifactWhere()));
   return Number(rows[0]!.total);
 }
 
-/** Total live bytes (source + files) for one artifact. */
-export async function getArtifactUsageBytes(db: DbOrTx, artifactId: string): Promise<{ sourceBytes: number; fileBytes: number }> {
-  const row = await db.query.artifacts.findFirst({
-    where: eq(artifacts.id, artifactId),
-    columns: { sizeBytes: true, filesBytes: true },
-  });
-  return { sourceBytes: row?.sizeBytes ?? 0, fileBytes: Number(row?.filesBytes ?? 0) };
+/** Total live bytes (source + files + datasets) for one artifact. */
+export async function getArtifactUsageBytes(db: DbOrTx, artifactId: string): Promise<{ sourceBytes: number; fileBytes: number; datasetBytes: number }> {
+  const [row] = await db
+    .select({ sourceBytes: artifacts.sizeBytes, fileBytes: artifacts.filesBytes, datasetBytes })
+    .from(artifacts)
+    .where(eq(artifacts.id, artifactId));
+  return { sourceBytes: row?.sourceBytes ?? 0, fileBytes: Number(row?.fileBytes ?? 0), datasetBytes: Number(row?.datasetBytes ?? 0) };
 }
 
+/** Everything one artifact counts against its quotas. */
+export const artifactUsageTotal = (u: { sourceBytes: number; fileBytes: number; datasetBytes: number }) => u.sourceBytes + u.fileBytes + u.datasetBytes;
+
 /**
- * The single quota gate for both artifact source text and uploaded files. `orgUsedBytesExcluding`
+ * The single quota gate for artifact source text, uploaded files and datasets. `orgUsedBytesExcluding`
  * lets a caller updating an existing artifact pass "org total minus this artifact's OLD size" so
  * growing one artifact isn't double-counted against itself; `artifactUsedBytesExcluding` does the
  * same at the per-artifact level. Checks the artifact-level ceiling first — it's almost always the
@@ -100,8 +106,7 @@ export async function assertWithinQuota(
     if (currentArtifactBytes === undefined) {
       currentArtifactBytes = 0;
       if (opts.artifactId) {
-        const usage = await getArtifactUsageBytes(db, opts.artifactId);
-        currentArtifactBytes = usage.sourceBytes + usage.fileBytes;
+        currentArtifactBytes = artifactUsageTotal(await getArtifactUsageBytes(db, opts.artifactId));
       }
     }
     const projected = currentArtifactBytes + opts.additionalBytes;
@@ -169,8 +174,7 @@ export async function buildQuotaSnapshot(
     },
   };
   if (artifactId) {
-    const usage = await getArtifactUsageBytes(db, artifactId);
-    const usedBytes = usage.sourceBytes + usage.fileBytes;
+    const usedBytes = artifactUsageTotal(await getArtifactUsageBytes(db, artifactId));
     snapshot.artifact = {
       id: artifactId,
       limitBytes: quota.artifactLimitBytes,

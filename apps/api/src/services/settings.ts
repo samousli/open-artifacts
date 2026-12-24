@@ -25,7 +25,7 @@ export interface InstanceSettings {
    * see `services/quota.ts`. Same "0/NULL = unlimited" convention as `maxArtifactLifetimeMinutes`.
    */
   orgQuotaBytes: number;
-  /** Maximum bytes (source + files) a single artifact may use, `0` = unlimited (the default). Team override: `orgs.artifactQuotaBytes`. */
+  /** Maximum bytes (source + files + datasets) a single artifact may use, `0` = unlimited (the default). Team override: `orgs.artifactQuotaBytes`. */
   artifactQuotaBytes: number;
   /**
    * Link mode used when a caller creates a share without naming one. Teams may override this per

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { buildTestApp, registerAndLogin, resetDb } from "./helpers.js";
+import { eq } from "drizzle-orm";
+import { orgs } from "../../db/schema.js";
+import { buildTestApp, getTestDb, registerAndLogin, resetDb } from "./helpers.js";
 
 beforeEach(resetDb);
 
@@ -152,5 +154,40 @@ describe("spec artifacts", () => {
 
     const versions = (await (await app.request(`/api/v1/artifacts/${artifact.id}/versions`, { headers: headers(sessionCookie) })).json()) as { versions: unknown[] };
     expect(versions.versions).toHaveLength(1);
+  });
+
+  it("counts datasets toward the team storage quota", async () => {
+    const { app, sessionCookie, orgId } = await setup();
+    await getTestDb().update(orgs).set({ storageQuotaBytes: 1000 }).where(eq(orgs.id, orgId));
+    const content = JSON.stringify({ title: "Data", blocks: [{ type: "kpi-row", items: { $dataset: "kpis" } }] });
+    const kpis = (value: string) => [{ label: "Users", value }];
+    const create = (value: string) =>
+      app.request(`/api/v1/artifacts?orgId=${orgId}`, {
+        method: "POST",
+        headers: headers(sessionCookie),
+        body: JSON.stringify({ title: "Data", kind: "spec", visibility: "private", content, datasets: { kpis: kpis(value) } }),
+      });
+    const used = async () => ((await (await app.request(`/api/v1/quota?orgId=${orgId}`, { headers: headers(sessionCookie) })).json()) as { org: { usedBytes: number } }).org.usedBytes;
+
+    const tooBig = await create("x".repeat(1000));
+    expect(tooBig.status).toBe(413);
+    expect(((await tooBig.json()) as { error: { code: string; scope: string } }).error).toMatchObject({ code: "quota_exceeded", scope: "org" });
+
+    const created = await create("1");
+    expect(created.status).toBe(201);
+    const { artifact } = (await created.json()) as { artifact: { id: string } };
+    const datasetBytes = JSON.stringify(kpis("1")).length;
+    expect(await used()).toBe(content.length + datasetBytes);
+
+    const put = (name: string, data: unknown) => app.request(`/api/v1/artifacts/${artifact.id}/datasets/${name}`, { method: "PUT", headers: headers(sessionCookie), body: JSON.stringify({ data }) });
+    expect((await put("spare", "y".repeat(300))).status).toBe(200);
+    expect(await used()).toBe(content.length + datasetBytes + 302);
+
+    const over = await put("more", "z".repeat(800));
+    expect(over.status).toBe(413);
+    expect(await used()).toBe(content.length + datasetBytes + 302);
+    // Shrinking stays allowed even when the team is near its limit.
+    expect((await put("spare", "y")).status).toBe(200);
+    expect(await used()).toBe(content.length + datasetBytes + 3);
   });
 });

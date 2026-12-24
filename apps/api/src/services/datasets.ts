@@ -4,6 +4,7 @@ import { artifactDatasets, artifacts, artifactVersions } from "../db/schema.js";
 import type { Identity } from "../types.js";
 import { actorRef } from "./identity.js";
 import { assertValidSpec, type Datasets } from "./spec.js";
+import { assertWithinQuota, type EffectiveQuota } from "./quota.js";
 
 export const MAX_DATASETS_PER_ARTIFACT = 32;
 const NAME = /^[A-Za-z][\w-]{0,63}$/;
@@ -17,6 +18,9 @@ export class DatasetError extends Error {
 
 const bytesOf = (data: unknown) => Buffer.byteLength(JSON.stringify(data), "utf8");
 
+/** Stored size of a set of datasets: the sum of their `size_bytes` rows. */
+export const datasetsBytes = (datasets: Datasets) => Object.values(datasets).reduce<number>((sum, data) => sum + bytesOf(data), 0);
+
 /**
  * Checks a full set of datasets against the limits: valid names, at most `MAX_DATASETS_PER_ARTIFACT`,
  * and their JSON together no larger than the artifact source size limit.
@@ -26,7 +30,7 @@ export function assertDatasetLimits(datasets: Datasets, maxArtifactSizeBytes: nu
   const bad = names.find((n) => !NAME.test(n));
   if (bad !== undefined) throw new DatasetError(`dataset name "${bad}" must start with a letter and use only letters, digits, "_" or "-" (max 64)`);
   if (names.length > MAX_DATASETS_PER_ARTIFACT) throw new DatasetError(`at most ${MAX_DATASETS_PER_ARTIFACT} datasets per artifact`);
-  const total = names.reduce((sum, n) => sum + bytesOf(datasets[n]), 0);
+  const total = datasetsBytes(datasets);
   if (total > maxArtifactSizeBytes) throw new DatasetError(`datasets total ${total} bytes; the limit is ${maxArtifactSizeBytes}`);
 }
 
@@ -59,13 +63,14 @@ export async function insertDatasets(db: DbOrTx, artifactId: string, datasets: D
 export async function setDataset(
   db: Database,
   artifact: typeof artifacts.$inferSelect,
-  input: { name: string; data: unknown; identity: Identity; maxArtifactSizeBytes: number },
+  input: { name: string; data: unknown; identity: Identity; maxArtifactSizeBytes: number; quota: EffectiveQuota },
 ): Promise<{ name: string; sizeBytes: number | null; datasets: string[] }> {
   if (artifact.kind !== "spec") throw new DatasetError(`only 'spec' artifacts have datasets; this one is '${artifact.kind}'`);
   return db.transaction(async (tx) => {
     // Serialises dataset writes per artifact, so two concurrent writers can't each pass the limit check.
     await tx.select({ id: artifacts.id }).from(artifacts).where(eq(artifacts.id, artifact.id)).for("update");
     const next = await loadDatasets(tx, artifact.id);
+    const beforeBytes = datasetsBytes(next);
     if (input.data === null) {
       if (!Object.hasOwn(next, input.name)) throw new DatasetError(`no dataset named "${input.name}"`);
       delete next[input.name];
@@ -73,6 +78,8 @@ export async function setDataset(
       next[input.name] = input.data;
     }
     assertDatasetLimits(next, input.maxArtifactSizeBytes);
+    const growth = datasetsBytes(next) - beforeBytes;
+    if (growth > 0) await assertWithinQuota(tx, { orgId: artifact.orgId, artifactId: artifact.id, quota: input.quota, additionalBytes: growth });
     const current = artifact.currentVersionId ? await tx.query.artifactVersions.findFirst({ where: eq(artifactVersions.id, artifact.currentVersionId) }) : undefined;
     if (current) assertValidSpec(current.content, next);
 
